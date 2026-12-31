@@ -3,8 +3,8 @@
 Aplicativo de campo para a ficha **Dados clínicos e coleta de amostras** do projeto
 *Dermatopatias em Canídeos Silvestres* (Doutorado em Patologia Animal — UFMG).
 
-Funciona **100% offline** depois do primeiro acesso. Não envia nada para servidor
-nenhum: todos os dados ficam no próprio aparelho.
+Funciona **100% offline** depois do primeiro acesso. Os dados ficam no próprio aparelho e,
+se a equipe ligar o Google Drive, uma cópia é enviada para a planilha dela quando há internet.
 
 ## O que faz
 
@@ -12,7 +12,10 @@ nenhum: todos os dados ficam no próprio aparelho.
 - **Dermograma interativo** com as 42 regiões numeradas do lobo-guará; cada região registra
   várias lesões, cada uma com intensidade, distribuição e % de acometimento.
 - **Fotos por região**, tiradas na hora ou escolhidas da galeria (redimensionadas automaticamente).
-- **GPS** com preenchimento do município sem internet (base de 316 municípios do ES e divisas).
+- **Salvamento automático**: a ficha aberta já aparece no Registro como "Incompleto".
+- **Google Drive** (opcional): planilha única da equipe, fotos e exames enviados sozinhos. O conector está em
+  `drive-script.txt` e o passo a passo aparece no app em *Configurar Drive*. O link do conector não deve ser publicado aqui.
+- **GPS** que busca a melhor leitura e identifica o município sem internet (limites municipais do IBGE, Brasil inteiro).
 - **ID automático** do animal: espécie + local + sarna + sequência.
 - Planilha **Excel única** acumulando todos os animais, exportação das fotos em ZIP e
   **PDF com 15 etiquetas de 50 × 30 mm**.

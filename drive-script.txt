@@ -1,0 +1,202 @@
+/* Dermograma — conector do Google Drive
+   Cole este código inteiro em https://script.google.com e implante como "App da Web":
+   Executar como: Eu  |  Quem pode acessar: Qualquer pessoa
+   Quem tiver o link /exec pode ENVIAR registros. Compartilhe-o só com a equipe. */
+var NOME_PLANILHA = "Dermograma_Canideos_UFMG";
+var NOME_PASTA = "Dermograma";
+var COL_UID = "_uid";
+
+function doGet() { return resposta_({ ok: true, app: "dermograma", versao: 1 }); }
+
+function doPost(e) {
+  var trava = LockService.getScriptLock();
+  try {
+    trava.waitLock(25000);
+    var p = JSON.parse(e.postData.contents), r = {};
+    if (p.acao === "estado") r = estado_();
+    else if (p.acao === "config") r = configurar_(p);
+    else if (p.acao === "animais") r = salvarAnimais_(p);
+    else if (p.acao === "excluir") r = marcarExcluidos_(p);
+    else if (p.acao === "arquivo") r = salvarArquivo_(p);
+    else if (p.acao === "renomear") r = renomearArquivo_(p);
+    else throw new Error("ação desconhecida");
+    r.ok = true;
+    return resposta_(r);
+  } catch (err) {
+    return resposta_({ ok: false, erro: String(err && err.message || err) });
+  } finally {
+    try { trava.releaseLock(); } catch (x) {}
+  }
+}
+
+function resposta_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function props_() { return PropertiesService.getScriptProperties(); }
+
+/* ---- pasta e planilha ---- */
+function pasta_() {
+  var id = props_().getProperty("pastaId");
+  if (!id) throw new Error("SEM_PASTA");
+  var f = DriveApp.getFolderById(id);
+  if (f.isTrashed()) throw new Error("A pasta escolhida está na lixeira do Drive");
+  return f;
+}
+function estado_() {
+  var id = props_().getProperty("pastaId");
+  if (!id) return { configurado: false };
+  try { pasta_(); } catch (e) { return { configurado: false }; }
+  return descricao_();
+}
+function descricao_() {
+  var f = pasta_(), ss = planilha_();
+  return { configurado: true, pasta: f.getName(), pastaUrl: f.getUrl(), planilhaId: ss.getId(), planilhaUrl: ss.getUrl() };
+}
+function configurar_(p) {
+  var f;
+  if (p.pasta) {
+    var m = String(p.pasta).match(/folders\/([\w-]{15,})/) || String(p.pasta).match(/^([\w-]{15,})$/);
+    if (!m) throw new Error("O link não é de uma pasta do Google Drive");
+    try { f = DriveApp.getFolderById(m[1]); f.getName(); }
+    catch (e) { throw new Error("Não consegui abrir essa pasta com a conta do conector"); }
+  } else {
+    f = DriveApp.createFolder(NOME_PASTA);
+  }
+  var antiga = props_().getProperty("pastaId");
+  props_().setProperty("pastaId", f.getId());
+  if (antiga && antiga !== f.getId()) {
+    var pid = props_().getProperty("planilhaId");
+    if (pid) try { DriveApp.getFileById(pid).moveTo(f); } catch (e) {}
+  }
+  return descricao_();
+}
+function planilha_() {
+  var id = props_().getProperty("planilhaId");
+  if (id) {
+    try { if (!DriveApp.getFileById(id).isTrashed()) return SpreadsheetApp.openById(id); } catch (e) {}
+  }
+  var ss = SpreadsheetApp.create(NOME_PLANILHA);
+  DriveApp.getFileById(ss.getId()).moveTo(pasta_());
+  ss.getSheets()[0].setName("Animais");
+  props_().setProperty("planilhaId", ss.getId());
+  return ss;
+}
+function subpasta_(nome) {
+  var f = pasta_(), it = f.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : f.createFolder(nome);
+}
+
+/* ---- gravação por cabeçalho: colunas novas entram no fim ---- */
+function aba_(ss, nome, cab) {
+  var sh = ss.getSheetByName(nome) || ss.insertSheet(nome);
+  var n = sh.getLastColumn();
+  var atual = n ? sh.getRange(1, 1, 1, n).getValues()[0].map(String) : [];
+  var novas = cab.filter(function (c) { return atual.indexOf(c) < 0; });
+  if (novas.length) {
+    var falta = atual.length + novas.length - sh.getMaxColumns();
+    if (falta > 0) sh.insertColumnsAfter(sh.getMaxColumns(), falta);
+    sh.getRange(1, atual.length + 1, 1, novas.length).setValues([novas]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+    atual = atual.concat(novas);
+  }
+  return { sh: sh, cab: atual };
+}
+function linhasDe_(a, uid) {
+  var u = a.sh.getLastRow(), c = a.cab.indexOf(COL_UID) + 1, r = [];
+  if (u < 2 || !c) return r;
+  var v = a.sh.getRange(2, c, u - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === uid) r.push(i + 2);
+  return r;
+}
+function celula_(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "number") return v;
+  v = String(v);
+  return v.charAt(0) === "=" ? " " + v : v;   /* texto nunca vira fórmula */
+}
+function gravar_(a, linha, cab, valores) {
+  cab.forEach(function (c, i) {
+    var v = celula_(valores[i]);
+    a.sh.getRange(linha, a.cab.indexOf(c) + 1).setNumberFormat(typeof v === "number" ? "0.####" : "@").setValue(v);
+  });
+}
+function anexar_(a, cab, linhas) {
+  if (!linhas.length) return;
+  var ini = a.sh.getLastRow() + 1, falta = ini + linhas.length - 1 - a.sh.getMaxRows();
+  if (falta > 0) a.sh.insertRowsAfter(a.sh.getMaxRows(), falta);
+  var vals = [], fmts = [];
+  linhas.forEach(function (l) {
+    var v = a.cab.map(function (c) { var i = cab.indexOf(c); return i < 0 ? "" : celula_(l[i]); });
+    vals.push(v);
+    fmts.push(v.map(function (x) { return typeof x === "number" ? "0.####" : "@"; }));
+  });
+  a.sh.getRange(ini, 1, vals.length, a.cab.length).setNumberFormats(fmts).setValues(vals);
+}
+function salvarAnimais_(p) {
+  var ss = planilha_(), feitos = [];
+  (p.itens || []).forEach(function (it) {
+    Object.keys(it.abas).forEach(function (nome) {
+      var t = it.abas[nome], a = aba_(ss, nome, t.cab), velhas = linhasDe_(a, it.uid);
+      if (velhas.length === 1 && t.linhas.length === 1) {
+        gravar_(a, velhas[0], t.cab, t.linhas[0]);      /* preserva colunas criadas à mão */
+      } else {
+        anexar_(a, t.cab, t.linhas);                     /* grava antes de apagar o antigo */
+        for (var i = velhas.length - 1; i >= 0; i--) a.sh.deleteRow(velhas[i]);
+      }
+    });
+    feitos.push(it.uid);
+  });
+  SpreadsheetApp.flush();
+  var r = descricao_();
+  r.feitos = feitos;
+  r.ids = ids_(ss);
+  return r;
+}
+function ids_(ss) {
+  var sh = ss.getSheetByName("Animais");
+  if (!sh || sh.getLastRow() < 2) return [];
+  var v = sh.getDataRange().getValues(), h = v[0].map(String);
+  var u = h.indexOf(COL_UID), d = h.indexOf("ID Animal"), s = h.indexOf("Situação");
+  if (u < 0 || d < 0) return [];
+  return v.slice(1).filter(function (l) { return l[u] && l[d]; })
+    .map(function (l) { return [String(l[u]), String(l[d]), String(l[s] || "")]; });
+}
+/* excluir no celular não apaga da nuvem: só marca a situação */
+function marcarExcluidos_(p) {
+  var ss = planilha_();
+  ss.getSheets().forEach(function (sh) {
+    if (!sh.getLastColumn()) return;
+    var cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), a = { sh: sh, cab: cab };
+    var c = cab.indexOf("Situação") + 1;
+    if (!c) return;
+    (p.uids || []).forEach(function (u) {
+      linhasDe_(a, u).forEach(function (l) { sh.getRange(l, c).setValue("Excluído no app"); });
+    });
+  });
+  return { feitos: p.uids || [] };
+}
+
+/* ---- fotos e exames ---- */
+var CAB_ARQ = ["ID Animal", "Tipo", "Arquivo", "Link", "_arquivo", "_drive"];
+function achaArquivo_(a, id) {
+  var u = a.sh.getLastRow();
+  if (u < 2) return 0;
+  var v = a.sh.getRange(2, a.cab.indexOf("_arquivo") + 1, u - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === id) return i + 2;
+  return 0;
+}
+function salvarArquivo_(p) {
+  var a = aba_(planilha_(), "Arquivos", CAB_ARQ);
+  if (achaArquivo_(a, p.id)) return renomearArquivo_(p);
+  var dir = subpasta_(p.tipo === "Exame" ? "Exames" : "Fotos");
+  var f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(p.dados), p.mime, p.nome));
+  anexar_(a, CAB_ARQ, [[p.idAnimal, p.tipo, p.nome, f.getUrl(), p.id, f.getId()]]);
+  return {};
+}
+function renomearArquivo_(p) {
+  var a = aba_(planilha_(), "Arquivos", CAB_ARQ), l = achaArquivo_(a, p.id);
+  if (!l) return { ausente: true };
+  try { DriveApp.getFileById(String(a.sh.getRange(l, a.cab.indexOf("_drive") + 1).getValue())).setName(p.nome); } catch (e) {}
+  gravar_(a, l, ["ID Animal", "Arquivo"], [p.idAnimal, p.nome]);
+  return {};
+}

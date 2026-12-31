@@ -307,6 +307,11 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
 .exout input{padding:7px 7px; font-size:12.5px; margin-top:0;}
 .exout .del{border:0; background:transparent; color:var(--accent); font-size:16px; cursor:pointer;}
 .exout .h{font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;}
+.savebar{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:4px 14px 5px; font-size:11.5px; font-weight:600;}
+.savebar button{border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; padding:5px 0; cursor:pointer; text-align:right;}
+.savebar.ruim{background:#8c1d18; color:#fff;}
+.selo{display:inline-block; font-size:10.5px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:1px 6px; margin-left:2px;}
+.selo.inc{color:#7a5312; background:#fff4d6; border-color:#e6c974;}
 
 </style>
 </head>
@@ -316,8 +321,9 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
     <div class="bar-top">
       <div class="titles"><h1>Dermograma — Lobo-guará</h1><p>Dermatopatias em Canídeos Silvestres · UFMG</p></div>
       <button class="hbtn save" id="btn-save-top" type="button">📥 Excel</button>
-      <button class="hbtn new" id="btn-new" type="button">Limpar</button>
+      <button class="hbtn new" id="btn-new" type="button">+ Novo</button>
     </div>
+    <div class="savebar" id="savebar"><span id="sb-local">✓ Salvamento automático</span><button type="button" id="sb-drive">☁ Configurar Drive</button></div>
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="1"><span class="tn">1</span>Identificação</button>
       <button class="tab" data-tab="2"><span class="tn">2</span>Clínico</button>
@@ -347,7 +353,7 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
         <datalist id="dl-local"></datalist>
         <div class="gpsinfo" id="loc-info"></div>
         <div class="rowbtn">
-          <div><label class="field">GPS</label><input type="text" data-f="ident.gps" id="f-gps" placeholder="latitude, longitude"></div>
+          <div><label class="field">GPS</label><input type="text" data-f="ident.gps" id="f-gps" placeholder="latitude, longitude"><input type="hidden" data-f="ident.gpsPrecisao" id="f-gpsac"></div>
           <button class="minibtn" id="btn-gps" type="button"><svg width="12" height="14" viewBox="0 0 24 24" fill="#D27357" style="vertical-align:-2px;margin-right:2px"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>Obter</button>
         </div>
         <div class="gpsinfo" id="gps-info">Toque em “Obter” para capturar a posição do aparelho.</div>
@@ -369,7 +375,7 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
         </div>
         <label class="field">ID do animal (gerado automaticamente)</label>
         <div class="idbox"><div class="idv" id="id-preview">—</div>
-          <div class="idh">Espécie + Local + Sarna + sequência. Definido ao salvar o animal.</div></div>
+          <div class="idh">Espécie + Local + Sarna + sequência. Definido ao preencher os três campos.</div></div>
         <label class="field">Peso (kg)</label><input type="text" data-f="ident.peso" inputmode="decimal">
         <div class="grid2">
           <div><label class="field">Data</label><input type="date" data-f="ident.data"></div>
@@ -523,8 +529,8 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
       <div class="card">
         <div class="subhead" style="margin-top:2px">Planilha do projeto</div>
         <div class="dbbar"><span class="n" id="db-count">0</span>
-          <span class="t">animais já salvos na planilha única do aparelho</span></div>
-        <button class="btn btn-primary" id="btn-commit" type="button" style="width:100%">✓ Salvar este animal na planilha</button>
+          <span class="t">animais neste aparelho, com os incompletos</span></div>
+        <button class="btn btn-primary" id="btn-commit" type="button" style="width:100%">✓ Concluir e iniciar novo animal</button>
         <button class="minibtn sec" id="btn-export2" type="button" style="width:100%; margin-top:8px; padding:12px">📥 Exportar planilha (todos os animais)</button>
         <button class="minibtn sec" id="btn-fotos" type="button" style="width:100%; margin-top:8px; padding:12px">📎 Exportar fotos e exames (ZIP)</button>
       </div>
@@ -538,7 +544,7 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
     <section class="tabpage" data-page="reg">
       <div class="page-title">Registros salvos</div>
       <div class="card">
-        <div class="dbbar"><span class="n" id="reg-count">0</span><span class="t">animais salvos neste aparelho (mesma base do Excel)</span></div>
+        <div class="dbbar"><span class="n" id="reg-count">0</span><span class="t">animais neste aparelho, com os incompletos (mesma base do Excel)</span></div>
         <input type="text" id="reg-busca" placeholder="buscar por ID, nome ou município">
         <div id="reg-list" style="margin-top:10px"></div>
       </div>
@@ -615,6 +621,49 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
     </div>
   </div>
   <div class="sh-actions"><button class="btn btn-primary" id="help-close" type="button">Entendi</button></div>
+</div>
+
+<div class="sheet-backdrop" id="drive-backdrop"></div>
+<div class="sheet" id="drive-sheet" role="dialog" aria-modal="true" aria-label="Google Drive">
+  <div class="grab"></div>
+  <div class="sh-head"><h2>Salvar no Google Drive</h2><p>Planilha, fotos e exames enviados sozinhos</p></div>
+  <div class="sh-body">
+    <div id="d-conectar">
+      <p class="hint">Tudo já fica salvo neste aparelho. Com o Drive ligado, uma cópia vai para a planilha da equipe sempre que houver internet e ao fechar o app.</p>
+      <label class="field">Link do conector ou convite da equipe</label>
+      <input type="text" id="d-url" placeholder="https://script.google.com/…/exec" autocomplete="off">
+      <button class="btn btn-primary" id="d-ok-url" type="button" style="width:100%;margin-top:8px">Conectar</button>
+      <div class="helpblock"><h4>Ainda não tem o link?</h4>
+        <p class="hint" style="margin-top:6px">Uma pessoa da equipe cria uma única vez, de preferência no computador, com a conta Google que vai guardar a planilha.</p>
+        <div class="helpstep"><span class="hn">1</span><span class="ht">Copie o código: <button type="button" class="linkbtn" id="d-copiar">copiar código do conector</button></span></div>
+        <div class="helpstep"><span class="hn">2</span><span class="ht">Abra <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">um novo projeto do Apps Script</a>, apague o que estiver escrito, cole o código e salve.</span></div>
+        <div class="helpstep"><span class="hn">3</span><span class="ht">Toque em <b>Implantar → Nova implantação</b>, engrenagem → <b>App da Web</b>.</span></div>
+        <div class="helpstep"><span class="hn">4</span><span class="ht">Em <b>Executar como</b>, escolha <b>Eu</b>. Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b>. Toque em <b>Implantar</b>.</span></div>
+        <div class="helpstep"><span class="hn">5</span><span class="ht">Autorize com a sua conta. O Google avisa que o app não foi verificado, porque o código é seu: <b>Avançado → Acessar</b>.</span></div>
+        <div class="helpstep"><span class="hn">6</span><span class="ht">Copie a <b>URL do app da Web</b> e cole no campo acima.</span></div>
+      </div>
+      <div class="warnbox">Quem tiver esse link consegue enviar registros para a planilha. Compartilhe só com a equipe.</div>
+    </div>
+    <div id="d-pasta" style="display:none">
+      <label class="field">Em qual pasta do Drive salvar a planilha?</label>
+      <input type="text" id="d-link-pasta" placeholder="cole o link da pasta do Drive" autocomplete="off">
+      <p class="hint" style="margin-top:6px">No Drive, abra a pasta e copie o link (⋮ → Compartilhar → Copiar link). A conta que criou o conector precisa poder editar a pasta.</p>
+      <button class="btn btn-primary" id="d-ok-pasta" type="button" style="width:100%;margin-top:8px">Salvar nesta pasta</button>
+      <button class="minibtn sec" id="d-nova-pasta" type="button" style="width:100%;margin-top:8px;padding:12px">Criar uma pasta “Dermograma” no Drive</button>
+    </div>
+    <div id="d-pronto" style="display:none">
+      <div class="reg-kv" style="margin-top:8px"><b>Pasta:</b> <a id="d-lnk-pasta" target="_blank" rel="noopener"></a></div>
+      <div class="reg-kv"><b>Planilha:</b> <a id="d-lnk-plan" target="_blank" rel="noopener">abrir no Google Sheets</a></div>
+      <p class="hint" id="d-estado"></p>
+      <label class="field">Nome deste aparelho (aparece na planilha)</label>
+      <input type="text" id="d-aparelho" maxlength="40">
+      <button class="btn btn-primary" id="d-sync" type="button" style="width:100%;margin-top:10px">Enviar agora</button>
+      <button class="minibtn sec" id="d-convite" type="button" style="width:100%;margin-top:8px;padding:12px">Copiar convite para outro celular</button>
+      <div style="display:flex;gap:18px;margin-top:14px"><button type="button" class="linkbtn" id="d-trocar">Trocar pasta</button><button type="button" class="linkbtn" id="d-sair">Desconectar</button></div>
+    </div>
+    <div class="gpsinfo" id="d-msg" role="status"></div>
+  </div>
+  <div class="sh-actions"><button class="btn btn-ghost" id="d-fechar" type="button">Agora não</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -696,7 +745,7 @@ var MUN=[["Abre Campo","MG",-20.2996,-42.4743],["Afonso Cláudio","ES",-20.0778,
 
 var K_CUR="derma_atual_v6", K_DB="derma_animais_v6", K_USERS="derma_usuarios_v6", K_LOCAIS="derma_locais_v8";
 var REG={}, currentRegion=null, editLesoes={}, zoom=1.8, curTab=1;
-var ANIMALS=[], USERS=["Paula Damasceno"], LOCAIS=[], editIndex=null;
+var ANIMALS=[], USERS=["Paula Damasceno"], LOCAIS=[], CUR={uid:null,orig:null}, fichaSeq=0, SYNC=null;
 
 /* ================= GPS + municipio (offline) ================= */
 function rad(d){return d*Math.PI/180;}
@@ -709,19 +758,51 @@ function nearestMun(la,lo){var b1=null,d1=1e9,b2=null,d2=1e9;
   return b1?{nome:b1[0],uf:b1[1],dist:d1,
              alt:(b2?b2[0]+"- "+b2[1]:""),altDist:d2,
              ambiguo:(b2&&(d2-d1)<3)}:null;}
+/* limites municipais do IBGE (Brasil inteiro), carregados so quando precisa */
+var MUNG=null, MUNP=null;
+function decodeAnel(s){var i=0,a=0,b=0,o=[];
+  function v(){var r=0,k=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<k;k+=5;}while(c>=32);return (r&1)?~(r>>1):(r>>1);}
+  while(i<s.length){a+=v();b+=v();o.push(b/1000,a/1000);} return o;}
+function carregaMun(){
+  if(MUNP)return MUNP;
+  MUNP=fetch("municipios.json").then(function(r){if(!r.ok)throw new Error("municipios");return r.json();}).then(function(d){
+    MUNG=d.map(function(m){var x0=999,x1=-999,y0=999,y1=-999;
+      var an=m[1].map(function(s){var p=decodeAnel(s);
+        for(var i=0;i<p.length;i+=2){if(p[i]<x0)x0=p[i];if(p[i]>x1)x1=p[i];if(p[i+1]<y0)y0=p[i+1];if(p[i+1]>y1)y1=p[i+1];} return p;});
+      return {n:m[0],a:an,x0:x0,x1:x1,y0:y0,y1:y1};});
+    return MUNG;});
+  MUNP.catch(function(){MUNP=null;});
+  return MUNP;}
+function munEm(la,lo){
+  for(var k=0;k<MUNG.length;k++){var m=MUNG[k]; if(lo<m.x0||lo>m.x1||la<m.y0||la>m.y1)continue;
+    var dentro=false;
+    m.a.forEach(function(p){for(var i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      if((p[i+1]>la)!==(p[j+1]>la)&&lo<(p[j]-p[i])*(la-p[i+1])/(p[j+1]-p[i+1])+p[i])dentro=!dentro;}});
+    if(dentro)return m.n;}
+  return null;}
+/* municipio que contem o ponto + vizinhos dentro da margem de erro */
+function localizaMun(la,lo,ac){
+  var km=Math.max(0.4,Math.min((ac||0)/1000,5)), n=munEm(la,lo), viz=[];
+  for(var i=0;i<8;i++){var t=i*Math.PI/4, o=munEm(la+km/111*Math.sin(t),lo+km/(111*Math.cos(rad(la)))*Math.cos(t));
+    if(o&&o!==n&&viz.indexOf(o)<0)viz.push(o);}
+  return {nome:n||viz[0]||null,viz:n?viz:viz.slice(1),km:km,fora:!n};}
+var munSeq=0, munManual=false;
 function setGpsInfo(msg,err){var el=document.getElementById("gps-info");el.textContent=msg;el.className="gpsinfo"+(err?" err":"");}
-function fillMunFrom(la,lo,prefixo){
-  var m=nearestMun(la,lo);
-  if(m){ document.getElementById("f-municipio").value=m.nome+"- "+m.uf;
-    if(m.ambiguo){
-      setGpsInfo(prefixo+"ATENÇÃO — região de divisa. Preenchi "+m.nome+"- "+m.uf+" ("+m.dist.toFixed(1)+
-        " km), mas "+m.alt+" está a "+m.altDist.toFixed(1)+" km. Confirme qual é o correto na lista.",true);
-    } else {
-      setGpsInfo(prefixo+"município mais próximo: "+m.nome+"- "+m.uf+" ("+m.dist.toFixed(1)+
-        " km da sede). Confira e corrija se necessário.");
-    }
-  } else { setGpsInfo(prefixo+"nenhum município da base ficou próximo. Escolha manualmente na lista.",true); }
-  schedulePersist(); updateId();
+function fillMunFrom(la,lo,prefixo,ac,alerta){
+  var s=++munSeq, f=fichaSeq;
+  function fim(nome,msg,err){
+    if(s!==munSeq||f!==fichaSeq)return;
+    if(nome&&!munManual)document.getElementById("f-municipio").value=nome;
+    setGpsInfo(prefixo+msg+(alerta?" "+alerta:""),err||!!alerta); schedulePersist();}
+  return carregaMun().then(function(){
+    var r=localizaMun(la,lo,ac);
+    if(!r.nome)return fim(null,"ponto fora dos limites municipais do Brasil. Confira as coordenadas ou escolha o município na lista.",true);
+    if(r.viz.length||r.fora)return fim(r.nome,"ATENÇÃO — perto de divisa. Preenchi "+r.nome+(r.viz.length?", mas "+r.viz.join(" e ")+" está a menos de "+r.km.toFixed(1).replace(".",",")+" km":"")+". Confirme o município.",true);
+    fim(r.nome,"município: "+r.nome+".");
+  },function(){
+    var m=nearestMun(la,lo);   /* base reduzida: so vale perto do ES e divisas */
+    if(m&&m.dist<=25)return fim(m.nome+"- "+m.uf,"município provável (sede mais próxima): "+m.nome+"- "+m.uf+", a "+m.dist.toFixed(1)+" km. Confirme.",true);
+    fim(null,"posição registrada, mas não consegui identificar o município. Preencha manualmente.",true);});
 }
 /* aceita "-19.9356, -40.6006", "-19.9356 -40.6006", "lat -19,9356 lon -40,6006" */
 function parseCoords(s){
@@ -736,41 +817,68 @@ document.getElementById("f-gps").addEventListener("change",function(){
   var v=this.value.trim(); if(!v)return;
   var c=parseCoords(v);
   if(!c){ setGpsInfo("Não consegui ler essas coordenadas. Use o formato: -19.9356, -40.6006",true); return; }
-  fillMunFrom(c.la,c.lo,"Coordenadas digitadas · ");
+  munManual=false; fillMunFrom(c.la,c.lo,"Coordenadas digitadas · ");
 });
+document.getElementById("f-gps").addEventListener("input",function(){paraGps();document.getElementById("f-gpsac").value="";});
+document.getElementById("f-municipio").addEventListener("input",function(){munManual=true;});
 /* diagnostico: distingue "negado" de "nunca perguntado" */
 function gpsDiag(cb){
   if(!navigator.permissions||!navigator.permissions.query){cb("desconhecido");return;}
   try{ navigator.permissions.query({name:"geolocation"}).then(function(r){cb(r.state);},function(){cb("desconhecido");}); }
   catch(e){ cb("desconhecido"); }
 }
-document.getElementById("btn-gps").addEventListener("click",function(){
-  if(!navigator.geolocation){setGpsInfo("Este navegador não oferece GPS. Cole as coordenadas ou escolha o município na lista.",true);return;}
-  var btn=this; btn.disabled=true; setGpsInfo("Obtendo posição…");
+/* Acompanha o GPS e fica com a MELHOR leitura: a primeira costuma ser grosseira
+   e, sem internet, o primeiro sinal pode levar mais de 30 s. */
+var GPSW=null, GPS_HTML=document.getElementById("btn-gps").innerHTML, GPS_MAX=90;
+function paraGps(){
+  if(!GPSW)return; var g=GPSW; GPSW=null;
+  try{navigator.geolocation.clearWatch(g.id);}catch(e){}
+  clearInterval(g.tic); document.getElementById("btn-gps").innerHTML=GPS_HTML;}
+function gpsLeitura(g,pos){
+  if(GPSW!==g)return;
+  var ac=Math.round(pos.coords.accuracy||0);
+  if(!g.best||ac<g.best.ac){
+    g.best={la:pos.coords.latitude,lo:pos.coords.longitude,ac:ac};
+    document.getElementById("f-gps").value=g.best.la.toFixed(6)+", "+g.best.lo.toFixed(6);
+    document.getElementById("f-gpsac").value=String(ac); schedulePersist();
+  }
+  gpsAvalia(g);}
+function gpsAvalia(g){
+  if(GPSW!==g)return; var s=Math.round((Date.now()-g.t0)/1000);
+  if(g.best&&(g.best.ac<=10||(s>=15&&g.best.ac<=30)||s>=60)){gpsFim(g);return;}
+  if(!g.best&&s>=30&&!g.rede)gpsRede(g);
+  if(!g.best&&s>=GPS_MAX){gpsErro(g,g.erro||3);return;}
+  setGpsInfo(g.best?("Melhorando a posição… precisão atual ~"+g.best.ac+" m ("+s+" s). Toque em “Usar esta” para aceitar."):
+    ("Buscando sinal de GPS… "+s+" s. Fique a céu aberto; sem internet pode levar mais de 1 minuto."));
+  document.getElementById("btn-gps").textContent=g.best?"Usar esta":"Cancelar";}
+function gpsRede(g){g.rede=true;   /* reserva: posicao aproximada por rede/antena */
+  navigator.geolocation.getCurrentPosition(function(p){gpsLeitura(g,p);},function(){},{enableHighAccuracy:false,timeout:20000,maximumAge:120000});}
+function gpsFim(g){
+  var b=g.best; paraGps();
+  var al=b.ac>1000?"PRECISÃO MUITO BAIXA: ative a “Localização precisa” para o navegador e tente de novo."
+        :(b.ac>100?"Precisão baixa: se puder, tente de novo a céu aberto.":"");
+  fillMunFrom(b.la,b.lo,"Precisão ~"+b.ac+" m · ",b.ac,al);}
+function gpsErro(g,cod){
+  paraGps();
+  if(cod!==1){setGpsInfo(cod===2?"Posição indisponível. Verifique se a localização do aparelho está ligada e tente de novo.":
+      "Não houve sinal de GPS. Tente a céu aberto, longe de paredes e mata fechada, ou cole as coordenadas.",true);return;}
   gpsDiag(function(estado){
-    navigator.geolocation.getCurrentPosition(function(pos){
-      btn.disabled=false;
-      var la=pos.coords.latitude, lo=pos.coords.longitude, ac=Math.round(pos.coords.accuracy||0);
-      document.getElementById("f-gps").value=la.toFixed(6)+", "+lo.toFixed(6);
-      fillMunFrom(la,lo,"Precisão ~"+ac+" m · ");
-    },function(e){
-      btn.disabled=false;
-      var msg;
-      if(e.code===1){
-        if(estado==="denied"){
-          msg="A permissão de localização está bloqueada para esta página. O navegador não permite perguntar de novo — libere em Permissões.";
-        } else if(location.protocol==="file:"){
-          msg="O navegador bloqueou o GPS porque a página foi aberta como arquivo local (file://), sem nem perguntar.";
-        } else {
-          msg="O navegador recusou o acesso à localização sem exibir o pedido.";
-        }
-      } else if(e.code===2){ msg="Posição indisponível. Verifique se a localização do aparelho está ligada.";
-      } else if(e.code===3){ msg="Tempo esgotado ao buscar sinal de GPS. Tente a céu aberto.";
-      } else { msg="Erro ao obter GPS: "+e.message; }
-      setGpsInfo(msg+" Toque em “Veja como resolver”.",true);
-      openHelp(estado);
-    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
-  });
+    setGpsInfo((estado==="denied"?"A permissão de localização está bloqueada para esta página. O navegador não permite perguntar de novo — libere em Permissões.":
+      location.protocol==="file:"?"O navegador bloqueou o GPS porque a página foi aberta como arquivo local (file://).":
+      "O acesso à localização foi recusado.")+" Toque em “Veja como resolver”.",true);
+    openHelp(estado);});}
+document.getElementById("btn-gps").addEventListener("click",function(){
+  if(GPSW){var a=GPSW; if(a.best)gpsFim(a); else{paraGps();setGpsInfo("Busca cancelada.");} return;}
+  if(!navigator.geolocation){setGpsInfo("Este navegador não oferece GPS. Cole as coordenadas ou escolha o município na lista.",true);return;}
+  munManual=false; munSeq++; carregaMun().catch(function(){});
+  var g=GPSW={t0:Date.now(),best:null,rede:false,erro:0};
+  g.id=navigator.geolocation.watchPosition(function(p){gpsLeitura(g,p);},function(e){
+    if(GPSW!==g)return;
+    if(e.code===1&&!g.best){gpsErro(g,1);return;}
+    g.erro=e.code; if(!g.rede)gpsRede(g);   /* falha temporaria: continua tentando */
+  },{enableHighAccuracy:true,timeout:GPS_MAX*1000,maximumAge:0});
+  g.tic=setInterval(function(){gpsAvalia(g);},1000);
+  if(GPSW===g)gpsAvalia(g);
 });
 /* painel de ajuda */
 var helpSheet=document.getElementById("help-sheet"), helpBack=document.getElementById("help-backdrop");
@@ -818,7 +926,7 @@ document.getElementById("f-local").addEventListener("change",function(){
   var v=this.value.trim(); var info=document.getElementById("loc-info");
   if(!v){info.textContent="";return;}
   var conhecido=LOCAIS.some(function(l){return l.toLowerCase()===v.toLowerCase();});
-  info.textContent=conhecido?"Local já cadastrado.":"Local novo — será salvo na lista ao salvar o animal.";
+  info.textContent=conhecido?"Local já cadastrado.":"Local novo — entra na lista ao concluir o animal.";
   info.className="gpsinfo";
 });
 
@@ -852,11 +960,13 @@ function setDermaImage(){
   el.setAttributeNS("http://www.w3.org/1999/xlink","href",src);
 }
 function getRadioF(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
-function nextId(){var p=idPrefix(),n=0;
-  ANIMALS.forEach(function(a){ if(a.ident&&a.ident.idAnimal&&a.ident.idAnimal.indexOf(p+"-")===0){
-    var k=parseInt(a.ident.idAnimal.slice(p.length+1),10); if(k>n)n=k; }});
+function proximoId(p,uid){var n=0;
+  function ve(id){if(id&&id.indexOf(p+"-")===0){var k=parseInt(id.slice(p.length+1),10);if(k>n)n=k;}}
+  ANIMALS.forEach(function(a){if(a.uid!==uid)ve((a.ident||{}).idAnimal);});
+  Object.keys(SYNC.remotos).forEach(function(u){if(idxUid(u)<0)ve(SYNC.remotos[u][0]);});  /* numeros usados em outros aparelhos */
   return p+"-"+String(n+1).padStart(3,"0");}
-function updateId(){var id=nextId();
+function idAtual(){var i=idxUid(CUR.uid),id=i>=0?(ANIMALS[i].ident||{}).idAnimal:""; return id||proximoId(idPrefix(),CUR.uid);}
+function updateId(){var id=idAtual();
   document.getElementById("id-preview").textContent=id;
   document.getElementById("id-etiq").textContent=id;}
 
@@ -955,7 +1065,7 @@ function showTab(n){curTab=n;
     document.getElementById("plabel").textContent="Etapa "+n+" de 5";
     document.querySelectorAll(".pdots i").forEach(function(d,i){d.classList.toggle("on",i<n);});
     document.getElementById("btn-prev").disabled=(n===1);
-    document.getElementById("btn-next").textContent=(n===5)?"✓ Salvar animal":"Próximo ›";
+    document.getElementById("btn-next").textContent=(n===5)?"✓ Concluir animal":"Próximo ›";
   }
   window.scrollTo({top:0,behavior:"smooth"});}
 document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){var d=this.dataset.tab;showTab(d==="reg"?"reg":parseInt(d,10));});});
@@ -980,12 +1090,10 @@ function openRegion(n){currentRegion=n;var r=REGMAP[n],d=REG[n]||{lesoes:{},obs:
   document.getElementById("m-delete").style.display=REG[n]?"block":"none";
   backdrop.classList.add("show");sheet.classList.add("show");sheet.scrollTop=0;}
 function closeSheet(){backdrop.classList.remove("show");sheet.classList.remove("show");currentRegion=null;}
-backdrop.addEventListener("click",closeSheet);
+backdrop.addEventListener("click",function(){salvaRegiao();closeSheet();});
 document.getElementById("m-save").addEventListener("click",function(){var n=currentRegion;if(n==null)return;
   var obs=document.getElementById("m-obs").value.trim(),keys=Object.keys(editLesoes);
-  if(keys.length===0&&!obs&&!editFotos.length){delete REG[n];}
-  else{REG[n]={lesoes:JSON.parse(JSON.stringify(editLesoes)),obs:obs,fotos:editFotos.slice()};}
-  refreshMarkers();refreshSummary();persist();closeSheet();
+  salvaRegiao();closeSheet();
   toast((keys.length===0&&!obs&&!editFotos.length)?"Região "+n+" sem dados":
     "Região "+n+" salva ("+keys.length+" lesão(ões)"+(editFotos.length?", "+editFotos.length+" foto(s)":"")+")");});
 document.getElementById("m-delete").addEventListener("click",function(){var n=currentRegion;if(n==null)return;
@@ -1019,63 +1127,134 @@ function collect(){var data={ident:{},clinico:{},material:{},extra:{},regioes:RE
   return data;}
 function applyData(data){document.querySelectorAll("[data-f]").forEach(function(el){var v=getPath(data,el.dataset.f);
   if(el.type==="radio"){el.checked=(v===el.value);}else if(el.type==="checkbox"){el.checked=!!v;}
-  else if(el.tagName==="SELECT"){if(v)el.value=v;}else if(v!=null){el.value=v;}});
+  else if(el.tagName==="SELECT"){if(v)el.value=v;else if(el.id!=="f-usuario"&&el.id!=="f-especie")el.value="";}else{el.value=(v!=null)?v:(el.type==="range"?el.min:"");}});
   REG=(data&&data.regioes)?data.regioes:{};applyExame(data&&data.exames);refreshMarkers();refreshSummary();updateId();syncCond();setDermaImage();}
-var saveTimer=null;
-function persist(){try{localStorage.setItem(K_CUR,JSON.stringify(collect()));}catch(e){}}
+/* ---- salvamento automatico: a ficha aberta ja e um registro (situacao "incompleto") ---- */
+var saveTimer=null, regTimer=null, falhaLocal=false, ultimoLocal=null;
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function novoUid(){return "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function idxUid(u){for(var i=0;i<ANIMALS.length;i++)if(ANIMALS[i].uid===u)return i;return -1;}
+function toca(a){a.rev=novoUid();a.alteradoEm=new Date().toISOString();return a;}
+function idOu(a){return (a.ident||{}).idAnimal||("INCOMPLETO-"+String(a.uid||"").slice(-5));}
+function temConteudo(d){
+  function algo(o){
+    if(o===null||o===undefined||o===false)return false;
+    if(typeof o==="string")return o.trim()!=="";
+    if(typeof o!=="object")return true;
+    return Object.keys(o).some(function(k){return algo(o[k]);});}
+  var i=Object.assign({},d.ident),c=Object.assign({},d.clinico),e=Object.assign({},d.extra),x=d.exames||{};
+  delete i.especie; delete c.desidratacao; delete e.usuario;
+  return algo(i)||algo(c)||algo(d.material)||algo(e)||Object.keys(d.regioes||{}).length>0||algo(x.valores)||algo(x.outros)||!!x.arquivo;}
+function mescla(velho,d){ /* mantem campos de fichas antigas que nao existem mais no formulario */
+  if(!velho)return d;
+  ["ident","clinico","material","extra"].forEach(function(k){d[k]=Object.assign({},velho[k],d[k]);});
+  return Object.assign({},velho,d);}
+function semCarimbo(a){var c=Object.assign({},a);delete c.rev;delete c.alteradoEm;delete c.editadoEm;return JSON.stringify(c);}
+function idDaFicha(d,velho){
+  var at=((velho||{}).ident||{}).idAnimal||"";
+  if(at&&velho.situacao!=="incompleto")return at;
+  if(!String(d.ident.local||"").trim()||!d.ident.sarna)return "";
+  var p=idPrefix(); return at.indexOf(p+"-")===0?at:proximoId(p,CUR.uid);}
+function gravaAtual(d){try{localStorage.setItem(K_CUR,JSON.stringify(CUR.uid?{_uid:CUR.uid,_orig:CUR.orig}:d));}catch(e){}}
+function persist(){
+  clearTimeout(saveTimer);
+  var d=clone(collect());
+  if(!CUR.uid){ if(!temConteudo(d)){gravaAtual(d);return true;} CUR.uid=novoUid(); }
+  var i=idxUid(CUR.uid), velho=i>=0?ANIMALS[i]:null;
+  d=mescla(velho,d); d.uid=CUR.uid;
+  if(!velho){d.situacao="incompleto";d.criadoEm=new Date().toISOString();}
+  d.ident.idAnimal=idDaFicha(d,velho);
+  if(velho&&!falhaLocal&&semCarimbo(velho)===semCarimbo(d))return true;
+  toca(d); if(d.situacao!=="incompleto")d.editadoEm=d.alteradoEm;
+  if(i>=0)ANIMALS[i]=d; else ANIMALS.push(d);
+  var ok=saveDb(); gravaAtual(d); renderDb(); agendaSync(); return ok;}
 function schedulePersist(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){persist();updateId();},400);}
-document.addEventListener("input",function(e){if(e.target.closest("#sheet"))return;schedulePersist();});
-document.addEventListener("change",function(e){if(e.target.closest("#sheet"))return;schedulePersist();});
+/* a regiao aberta tambem e gravada sem precisar tocar em "Salvar regiao" */
+function salvaRegiao(){
+  clearTimeout(regTimer); var n=currentRegion; if(n===null)return persist();
+  var obs=document.getElementById("m-obs").value.trim();
+  if(!Object.keys(editLesoes).length&&!obs&&!editFotos.length)delete REG[n];
+  else REG[n]={lesoes:clone(editLesoes),obs:obs,fotos:editFotos.slice()};
+  refreshMarkers();refreshSummary();return persist();}
+function agendaRegiao(){clearTimeout(regTimer);regTimer=setTimeout(function(){if(currentRegion!==null)salvaRegiao();},400);}
+function salvaTudo(){return salvaRegiao();}
+function aoMexer(e){if(e.target.closest("#drive-sheet")||e.target.id==="reg-busca")return;
+  if(e.target.closest("#sheet"))agendaRegiao();else schedulePersist();}
+document.addEventListener("input",aoMexer);
+document.addEventListener("change",aoMexer);
+document.addEventListener("click",function(e){var c=e.target.classList;if(c&&(c.contains("sbtn")||c.contains("lrm")))agendaRegiao();});
+function aoSair(){salvaTudo();syncSaida();}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")aoSair();else agendaSync(1500);});
+window.addEventListener("pagehide",aoSair);
+/* outra aba do app aberta no mesmo aparelho: aceita os registros dela, menos a ficha aberta aqui */
+window.addEventListener("storage",function(e){
+  if(e.key!==K_DB||!e.newValue)return;
+  try{var novo=JSON.parse(e.newValue),i=idxUid(CUR.uid),meu=i>=0?ANIMALS[i]:null;
+    ANIMALS=novo; if(meu){var j=idxUid(meu.uid); if(j>=0)ANIMALS[j]=meu; else ANIMALS.push(meu);}
+    renderDb(); if(curTab==="reg")renderRegistro();}catch(x){}});
 var toastTimer=null;
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
 
-function clearForm(){REG={};EXAME={valores:{},outros:[],arquivo:null};
+function clearForm(){paraGps();fichaSeq++;REG={};EXAME={valores:{},outros:[],arquivo:null};
   document.querySelectorAll("[data-f]").forEach(function(el){
     if(el.type==="radio"||el.type==="checkbox"){el.checked=false;}
     else if(el.dataset.f==="ident.especie"){el.value="Lobo-guará (Chrysocyon brachyurus)";}
     else if(el.tagName==="SELECT"){
       if(el.dataset.f!=="extra.usuario"&&el.dataset.f!=="ident.especie")el.value="";}
-    else{el.value="";}});
+    else{el.value=el.type==="range"?el.min:"";}});
   syncCond();
   setGpsInfo("Toque em “Obter” para capturar a posição do aparelho.");
   applyExame(EXAME);refreshMarkers();refreshSummary();persist();updateId();setDermaImage();}
 document.getElementById("btn-new").addEventListener("click",function(){
-  if(!confirm("Limpar o formulário atual? Isso NÃO apaga os animais já salvos na planilha."))return;
-  editIndex=null;showEditBanner();clearForm();showTab(1);toast("Formulário limpo");});
+  if(!salvaTudo()){alert("O aparelho está sem espaço e a ficha atual não pôde ser salva. Exporte a planilha antes de começar outra.");return;}
+  var i=idxUid(CUR.uid),a=i>=0?ANIMALS[i]:null;
+  if(a&&a.situacao==="incompleto"&&!confirm("Começar outro animal?\n\nA ficha atual ("+idOu(a)+") já está salva como INCOMPLETA na aba Registro e pode ser continuada depois."))return;
+  novaFicha(); showTab(1); toast("Nova ficha");});
+function novaFicha(){CUR={uid:null,orig:null}; showEditBanner(); clearForm();}
 
 /* ================= banco de animais ================= */
-function loadDb(){try{ANIMALS=JSON.parse(localStorage.getItem(K_DB))||[];}catch(e){ANIMALS=[];}
+function loadDb(){var raw=null;
+  try{raw=localStorage.getItem(K_DB);ANIMALS=JSON.parse(raw)||[];}
+  catch(e){ANIMALS=[]; try{if(raw)localStorage.setItem(K_DB+"_recuperar",raw);}catch(x){}}
+  ANIMALS.forEach(function(a){if(!a.uid)a.uid=novoUid(); if(!a.situacao)a.situacao="completo"; if(!a.rev)a.rev=novoUid();});
   try{var u=JSON.parse(localStorage.getItem(K_USERS)); if(u&&u.length)USERS=u;}catch(e){}
   try{LOCAIS=JSON.parse(localStorage.getItem(K_LOCAIS))||[];}catch(e){LOCAIS=[];}
-  ANIMALS.forEach(function(a){var l=((a.ident||{}).local||"").trim();
+  ANIMALS.forEach(function(a){if(a.situacao==="incompleto")return; var l=((a.ident||{}).local||"").trim();
     if(l&&!LOCAIS.some(function(x){return x.toLowerCase()===l.toLowerCase();}))LOCAIS.push(l);});
   LOCAIS.sort(function(a,b){return a.localeCompare(b,"pt-BR");});}
-function saveDb(){try{localStorage.setItem(K_DB,JSON.stringify(ANIMALS));}catch(e){alert("Não foi possível salvar: armazenamento do navegador cheio.");}}
+function saveDb(){
+  try{localStorage.setItem(K_DB,JSON.stringify(ANIMALS));falhaLocal=false;ultimoLocal=new Date();}
+  catch(e){falhaLocal=true;}
+  renderBarra(); return !falhaLocal;}
 function renderDb(){var dc=document.getElementById("db-count"); if(dc)dc.textContent=ANIMALS.length;
   var rc=document.getElementById("reg-count"); if(rc)rc.textContent=ANIMALS.length;}
 function commitAnimal(){
-  var d=collect();
+  var ok=salvaTudo(), d=collect();
   if(!d.ident.local||!getRadioF("sarna")){
-    alert("Para gerar o ID preencha: Espécie, Local e Sarna (aba 1).");showTab(1);return;}
-  var msg, destino;
-  if(editIndex!==null && ANIMALS[editIndex]){
-    d.ident.idAnimal=(ANIMALS[editIndex].ident||{}).idAnimal||nextId();
-    d.salvoEm=ANIMALS[editIndex].salvoEm; d.editadoEm=new Date().toISOString();
-    ANIMALS[editIndex]=d; msg="Animal "+d.ident.idAnimal+" atualizado"; editIndex=null; destino="reg";
-  } else {
-    d.ident.idAnimal=nextId(); d.salvoEm=new Date().toISOString();
-    ANIMALS.push(d); msg="Animal "+d.ident.idAnimal+" salvo ("+ANIMALS.length+" no total)"; destino=1;
-  }
-  saveDb(); addLocal(d.ident.local); renderDb(); renderLocais(); renderRegistro();
-  toast(msg); clearForm(); showTab(destino);}
+    alert("A ficha já está salva como incompleta. Para concluir e gerar o ID, preencha: Espécie, Local e Sarna (aba 1).");showTab(1);return;}
+  var i=idxUid(CUR.uid), a=ANIMALS[i], antes=clone(a), edicao=!!CUR.orig;
+  if(a.situacao!=="completo"){a.situacao="completo";a.salvoEm=new Date().toISOString();toca(a);}
+  if(!ok||!saveDb()){ANIMALS[i]=antes;falhaLocal=true;renderBarra();
+    alert("Não foi possível salvar: armazenamento do navegador cheio. A ficha continua aberta na tela. Exporte a planilha e as fotos antes de fechar o app.");return;}
+  addLocal(a.ident.local); renderLocais();
+  toast("Animal "+a.ident.idAnimal+" concluído ("+ANIMALS.length+" no total)");
+  novaFicha(); renderDb(); showTab(edicao?"reg":1); agendaSync(500);}
 
-function showEditBanner(){var b=document.getElementById("edit-banner");
-  if(editIndex===null||!ANIMALS[editIndex]){b.style.display="none";return;}
+function showEditBanner(){var b=document.getElementById("edit-banner"),i=idxUid(CUR.uid);
+  if(!CUR.orig||i<0){b.style.display="none";return;}
   b.style.display="flex";
-  b.innerHTML='✏️ Editando <b>&nbsp;'+escapeHtml((ANIMALS[editIndex].ident||{}).idAnimal||"")+'</b><button type="button" id="btn-cancel-edit">Cancelar</button>';
-  document.getElementById("btn-cancel-edit").addEventListener("click",function(){editIndex=null;showEditBanner();clearForm();showTab("reg");toast("Edição cancelada");});
+  b.innerHTML='<span>✏️ Editando <b>'+escapeHtml(idOu(ANIMALS[i]))+'</b> · as alterações são salvas sozinhas</span><button type="button" id="btn-cancel-edit">Desfazer</button>';
+  document.getElementById("btn-cancel-edit").addEventListener("click",function(){
+    if(!confirm("Desfazer tudo o que foi alterado desde que esta ficha foi aberta?"))return;
+    clearTimeout(saveTimer); var k=idxUid(CUR.uid); if(k>=0){ANIMALS[k]=toca(CUR.orig);saveDb();}
+    novaFicha();showTab("reg");agendaSync();toast("Alterações desfeitas");});
 }
-function startEdit(i){editIndex=i; applyData(JSON.parse(JSON.stringify(ANIMALS[i]))); showEditBanner(); showTab(1); toast("Editando "+((ANIMALS[i].ident||{}).idAnimal||""));}
+function startEdit(i){
+  var uid=ANIMALS[i].uid;
+  if(!salvaTudo()){alert("O aparelho está sem espaço e a ficha atual não pôde ser salva. Exporte a planilha antes de abrir outra.");return;}
+  i=idxUid(uid); paraGps(); fichaSeq++;
+  CUR={uid:uid,orig:clone(ANIMALS[i])}; gravaAtual();
+  applyData(clone(ANIMALS[i])); showEditBanner(); showTab(1); toast("Editando "+idOu(ANIMALS[i]));}
 
 /* ============ Registro: lista + detalhe + editar/excluir ============ */
 function regResumo(a){var i=a.ident||{},rg=a.regioes||{};
@@ -1087,7 +1266,7 @@ function kvBlock(pairs){return pairs.filter(function(p){return p[1]!==undefined&
 function detailHtml(a){
   var i=a.ident||{},c=a.clinico||{},e=a.extra||{},rg=a.regioes||{},ex=a.exames||{},mt=a.material||{};
   var h='<h5>Identificação</h5>'+kvBlock([["Espécie",i.especie],["Nome",i.nome],["Local",i.local],["Município",i.municipio],
-    ["GPS",i.gps],["Sexo",i.sexo],["Sarna",i.sarna],["Idade",i.idade],["Estimativa",i.estimativa],["Peso (kg)",i.peso],["Data",i.data],["Horário",i.horario]]);
+    ["GPS",i.gps?i.gps+(i.gpsPrecisao?" (±"+i.gpsPrecisao+" m)":""):""],["Sexo",i.sexo],["Sarna",i.sarna],["Idade",i.idade],["Estimativa",i.estimativa],["Peso (kg)",i.peso],["Data",i.data],["Horário",i.horario]]);
   var hidr=c.hidratacao?(c.hidratacao+(c.hidratacao==="Desidratado"&&c.desidratacao?" ("+c.desidratacao+"%)":"")):"";
   var linf=c.linfonodos?(c.linfonodos+(c.linfonodos==="Reativos"&&c.linfonodosQuais?" — "+c.linfonodosQuais:"")):"";
   var clB=kvBlock([["Inspeção",c.inspecao],["Hidratação",hidr],["Mucosas",c.mucosas],["Linfonodos",linf],["FC",c.fc],["FR",c.fr],
@@ -1116,32 +1295,35 @@ function detailHtml(a){
   return h;
 }
 function renderRegistro(){
+  var ab={}; document.querySelectorAll("#reg-list .reg-item.open").forEach(function(x){ab[x.dataset.uid]=1;});
   var rc=document.getElementById("reg-count"); if(rc)rc.textContent=ANIMALS.length;
   var host=document.getElementById("reg-list"); if(!host)return;
   var q=exNoAcc((document.getElementById("reg-busca")||{}).value||"");
-  if(!ANIMALS.length){host.innerHTML='<p class="fotovazio">Nenhum animal salvo ainda. Preencha o formulário e toque em “Salvar animal”.</p>';return;}
+  if(!ANIMALS.length){host.innerHTML='<p class="fotovazio">Nenhum animal salvo ainda. Comece a preencher a ficha: ela aparece aqui sozinha.</p>';return;}
   var itens=ANIMALS.map(function(a,i){return {a:a,i:i};}).filter(function(o){
     if(!q)return true; var i=o.a.ident||{};
-    return exNoAcc((i.idAnimal||"")+" "+(i.nome||"")+" "+(i.municipio||"")).indexOf(q)>=0;});
+    return exNoAcc(idOu(o.a)+" "+(i.nome||"")+" "+(i.municipio||"")).indexOf(q)>=0;});
   if(!itens.length){host.innerHTML='<p class="fotovazio">Nenhum animal encontrado para “'+escapeHtml(q)+'”.</p>';return;}
   host.innerHTML=itens.map(function(o){var i=o.a.ident||{};
-    return '<div class="reg-item" data-i="'+o.i+'"><div class="reg-head"><div><div class="ai">'+fmtReg(i.idAnimal||"—")+
+    return '<div class="reg-item" data-uid="'+o.a.uid+'"><div class="reg-head"><div><div class="ai">'+fmtReg(idOu(o.a))+(o.a.situacao==="incompleto"?' <span class="selo inc">Incompleto</span>':"")+(o.a.uid===CUR.uid?' <span class="selo">Em edição</span>':"")+(driveOk()?' <span class="selo">'+(SYNC.enviados[o.a.uid]===o.a.rev?"☁ no Drive":"a enviar")+'</span>':"")+(idRepetido(o.a)?' <span class="selo inc">ID repetido em outro aparelho</span>':"")+
       (i.nome?' <span style="font-weight:500;color:var(--muted)">· '+fmtReg(i.nome)+'</span>':"")+'</div>'+
       '<div class="am">'+fmtReg(regResumo(o.a))+'</div></div><span class="arw">▼</span></div>'+
       '<div class="reg-body"></div></div>';}).join("");
   host.querySelectorAll(".reg-item").forEach(function(it){
-    var idx=+it.dataset.i;
+    var uid=it.dataset.uid;
     it.querySelector(".reg-head").addEventListener("click",function(){
       var body=it.querySelector(".reg-body");
       if(it.classList.contains("open")){it.classList.remove("open");return;}
-      body.innerHTML=detailHtml(ANIMALS[idx]); it.classList.add("open");
-      body.querySelector("[data-edit]").addEventListener("click",function(ev){ev.stopPropagation();startEdit(idx);});
-      body.querySelector("[data-del]").addEventListener("click",function(ev){ev.stopPropagation();
-        if(!confirm("Excluir "+((ANIMALS[idx].ident||{}).idAnimal||"este animal")+" definitivamente?"))return;
+      var idx=idxUid(uid); if(idx<0)return; body.innerHTML=detailHtml(ANIMALS[idx]); it.classList.add("open");
+      body.querySelector("[data-edit]").addEventListener("click",function(ev){ev.stopPropagation();startEdit(idxUid(uid));});
+      body.querySelector("[data-del]").addEventListener("click",function(ev){ev.stopPropagation(); var idx=idxUid(uid); if(idx<0)return;
+        if(!confirm("Excluir "+idOu(ANIMALS[idx])+" definitivamente deste aparelho?"+(SYNC.enviados[uid]?"\n\nNa planilha do Drive ele continua, marcado como excluído.":"")))return;
+        if(uid===CUR.uid)novaFicha(); if(SYNC.enviados[uid]){SYNC.excluir.push(uid);delete SYNC.enviados[uid];salvaSync();}
         ((ANIMALS[idx].regioes)?Object.keys(ANIMALS[idx].regioes):[]).forEach(function(n){((ANIMALS[idx].regioes[n]||{}).fotos||[]).forEach(function(f){idbDel(f.id);});});
         if(ANIMALS[idx].exames&&ANIMALS[idx].exames.arquivo)idbDel(ANIMALS[idx].exames.arquivo.id);
-        ANIMALS.splice(idx,1);saveDb();renderDb();renderRegistro();updateId();toast("Animal excluído");});
+        ANIMALS.splice(idx,1);saveDb();renderDb();renderRegistro();updateId();agendaSync(1000);toast("Animal excluído");});
     });
+    if(ab[uid])it.querySelector(".reg-head").click();
   });
 }
 document.addEventListener("input",function(e){if(e.target&&e.target.id==="reg-busca")renderRegistro();});
@@ -1525,10 +1707,11 @@ document.getElementById("in-exame").addEventListener("change",function(){
   var info=document.getElementById("exame-info"); info.className="gpsinfo";
   var nome=file.name,ext=(nome.split(".").pop()||"").toLowerCase();
   var id="ex"+Date.now()+"_"+Math.round(Math.random()*1e6);
-  info.textContent="anexando arquivo...";
+  var uid=garanteFicha(); info.textContent="anexando arquivo...";
   idbPut(id,file).then(function(){
+    if(uid!==CUR.uid){var k=idxUid(uid);if(k>=0){var x=ANIMALS[k].exames=ANIMALS[k].exames||{valores:{},outros:[]};x.arquivo={id:id,nome:nome,ext:ext};toca(ANIMALS[k]);saveDb();}return;}
     if(EXAME.arquivo)idbDel(EXAME.arquivo.id);
-    EXAME.arquivo={id:id,nome:nome,ext:ext}; renderExameArquivo(); schedulePersist();
+    EXAME.arquivo={id:id,nome:nome,ext:ext}; renderExameArquivo(); persist();
   }).catch(function(){});
   var isPdf=ext==="pdf"||file.type.indexOf("pdf")>=0;
   var isDocx=ext==="docx"||file.type.indexOf("wordprocessing")>=0;
@@ -1537,7 +1720,8 @@ document.getElementById("in-exame").addEventListener("change",function(){
   info.textContent="lendo o exame...";
   var prom=isPdf?extractPdfText(file):(isDocx?extractDocxText(file):Promise.reject(new Error("formato não suportado para leitura")));
   prom.then(function(txt){
-    var parsed=parseExame(txt); var n=aplicaExtraido(parsed);
+    if(uid!==CUR.uid){toast("O exame ficou anexado, mas os valores não foram lidos: a ficha foi trocada");return;}
+    var parsed=parseExame(txt); var n=aplicaExtraido(parsed); persist();
     info.className="gpsinfo"; info.textContent=n?(n+" valor(es) extraído(s) — confira antes de salvar"):"Nenhum valor reconhecido automaticamente. Preencha manualmente.";
     toast(n?("Exame lido: "+n+" valor(es)"):"Exame anexado (sem leitura automática)");
   }).catch(function(err){
@@ -1578,12 +1762,20 @@ function resizeImg(src,maxLado,q){return new Promise(function(res,rej){
 function blobToDataUrl(b){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsDataURL(b);});}
 
 var editFotos=[];
+/* a foto vai para a ficha e a regiao em que foi tirada, mesmo que a tela ja tenha mudado */
+function guardaFoto(uid,reg,foto){
+  if(uid===CUR.uid&&currentRegion===reg){editFotos.push(foto);renderFotos();salvaRegiao();return;}
+  var i=idxUid(uid), alvo=(uid===CUR.uid)?REG:(i>=0?(ANIMALS[i].regioes=ANIMALS[i].regioes||{}):null); if(!alvo)return;
+  if(!alvo[reg])alvo[reg]={lesoes:{},obs:"",fotos:[]};
+  alvo[reg].fotos=(alvo[reg].fotos||[]).concat([foto]);
+  if(uid===CUR.uid){refreshMarkers();refreshSummary();persist();}else{toca(ANIMALS[i]);saveDb();agendaSync();}}
+function garanteFicha(){if(!CUR.uid)CUR.uid=novoUid();persist();return CUR.uid;}
 function addFotos(files){
   var arr=Array.prototype.slice.call(files||[]).filter(function(f){return /^image\//.test(f.type);});
   if(!arr.length)return;
   var info=document.getElementById("foto-info"); info.className="gpsinfo";
   info.textContent="processando "+arr.length+" imagem(ns)...";
-  var ok=0, erro=null, chain=Promise.resolve();
+  var ok=0, erro=null, chain=Promise.resolve(), reg=currentRegion, uid=garanteFicha();
   arr.forEach(function(f){
     chain=chain.then(function(){
       return resizeImg(f,1280,0.72).then(function(big){
@@ -1591,12 +1783,11 @@ function addFotos(files){
           return blobToDataUrl(sm.blob).then(function(thumb){
             var id="f"+Date.now()+"_"+Math.round(Math.random()*1e6);
             return idbPut(id,big.blob).then(function(){
-              editFotos.push({id:id,thumb:thumb,kb:Math.round(big.blob.size/1024)});ok++;});});});});
+              guardaFoto(uid,reg,{id:id,thumb:thumb,kb:Math.round(big.blob.size/1024)});ok++;});});});});
     }).catch(function(e){ erro=e.message; });});
   chain.then(function(){
     if(erro){info.className="gpsinfo err"; info.textContent="Erro: "+erro;}
-    else {info.textContent=ok?(ok+" foto(s) adicionada(s)"):"";}
-    renderFotos();});
+    else {info.textContent=ok?(ok+" foto(s) adicionada(s)"):"";}});
 }
 function renderFotos(){
   var g=document.getElementById("foto-grid");
@@ -1606,7 +1797,7 @@ function renderFotos(){
   g.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
     var i=+this.dataset.i;
     if(!confirm("Remover esta foto?"))return;
-    idbDel(editFotos[i].id); editFotos.splice(i,1); renderFotos();});});
+    idbDel(editFotos[i].id); editFotos.splice(i,1); renderFotos(); salvaRegiao();});});
 }
 document.getElementById("btn-cam").addEventListener("click",function(){document.getElementById("in-cam").click();});
 document.getElementById("btn-gal").addEventListener("click",function(){document.getElementById("in-gal").click();});
@@ -1625,20 +1816,18 @@ function nomeFoto(idAnimal,n,regData,i){
 }
 function listaFotos(){
   var itens=[];
-  ANIMALS.forEach(function(a){var id=(a.ident||{}).idAnimal||"SEM_ID";
+  ANIMALS.forEach(function(a){var id=idOu(a);
     Object.keys(a.regioes||{}).forEach(function(n){
       ((a.regioes[n]||{}).fotos||[]).forEach(function(f,i){itens.push({id:f.id,nome:nomeFoto(id,n,a.regioes[n],i)});});});});
-  Object.keys(REG).forEach(function(n){
-    ((REG[n]||{}).fotos||[]).forEach(function(f,i){itens.push({id:f.id,nome:nomeFoto("EM_EDICAO",n,REG[n],i)});});});
   return itens;}
 function contaFotos(a){var t=0;Object.keys(a.regioes||{}).forEach(function(n){t+=(((a.regioes[n]||{}).fotos)||[]).length;});return t;}
 function listaArquivosExame(){
   var itens=[];
   ANIMALS.forEach(function(a){var ex=a.exames||{};if(ex.arquivo){
-    itens.push({id:ex.arquivo.id,nome:asciiOnly((a.ident||{}).idAnimal||"SEM_ID").replace(/[^A-Za-z0-9_\-]/g,"")+"_exame."+(ex.arquivo.ext||"bin")});}});
-  if(EXAME.arquivo)itens.push({id:EXAME.arquivo.id,nome:"EM_EDICAO_exame."+(EXAME.arquivo.ext||"bin")});
+    itens.push({id:ex.arquivo.id,nome:asciiOnly(idOu(a)).replace(/[^A-Za-z0-9_\-]/g,"")+"_exame."+(ex.arquivo.ext||"bin")});}});
   return itens;}
 function exportFotos(){
+  salvaTudo();
   var itens=listaFotos().concat(listaArquivosExame());
   if(!itens.length){alert("Nenhuma foto ou exame registrado ainda.");return;}
   toast("Preparando "+itens.length+" foto(s)...");
@@ -1661,18 +1850,18 @@ function animalRows(){
   var head=["ID Animal","Nome do animal","Data","Horário","Espécie","Local","Município","GPS","Sexo","Sarna","Idade","Estimativa","Peso (kg)",
    "Inspeção indireta","Hidratação","Desidratação (%)","Mucosas","Linfonodos","Linfonodos — quais",
    "FC","FR","T °C","TPC","Pressão arterial média","SPO2","Glicemia","ECC","Palpação",
-   "Usuário","Equipe","Observações gerais","Nº regiões acometidas","Nº lesões registradas","Nº de fotos","Exame anexado","Salvo em"];
+   "Usuário","Equipe","Observações gerais","Nº regiões acometidas","Nº lesões registradas","Nº de fotos","Exame anexado","Salvo em","Situação","Precisão do GPS (m)"];
   var rows=[head];
   ANIMALS.forEach(function(a){var i=a.ident||{},c=a.clinico||{},e=a.extra||{},rg=a.regioes||{};
     var nreg=Object.keys(rg).length,nles=0;
     Object.keys(rg).forEach(function(k){nles+=Object.keys(rg[k].lesoes||{}).length;});
-    rows.push([i.idAnimal||"",i.nome||"",i.data||"",i.horario||"",i.especie||"",i.local||"",i.municipio||"",i.gps||"",
+    rows.push([idOu(a),i.nome||"",i.data||"",i.horario||"",i.especie||"",i.local||"",i.municipio||"",i.gps||"",
       i.sexo||"",i.sarna||"",i.idade||"",i.estimativa||"",i.peso||"",
       c.inspecao||"",c.hidratacao||"",(c.hidratacao==="Desidratado"&&c.desidratacao)?String(c.desidratacao):"",
       c.mucosas||"",c.linfonodos||"",(c.linfonodos==="Reativos")?(c.linfonodosQuais||""):"",
       c.fc||"",c.fr||"",c.temp||"",c.tpc||"",c.pam||c.pas||"",c.spo2||"",c.glicemia||"",c.ecc||"",c.palpacao||"",
       e.usuario||"",e.equipe||"",e.adicionais||"",String(nreg),String(nles),String(contaFotos(a)),((a.exames||{}).arquivo?(a.exames.arquivo.nome||"Sim"):""),
-      (a.salvoEm||"").slice(0,19).replace("T"," ")]);});
+      (a.salvoEm||"").slice(0,19).replace("T"," "),a.situacao==="incompleto"?"Incompleto":"Completo",i.gpsPrecisao||""]);});
   if(rows.length===1)rows.push(["— nenhum animal salvo —"]);
   return rows;}
 function lesionRows(){
@@ -1681,10 +1870,10 @@ function lesionRows(){
     Object.keys(rg).map(Number).sort(function(x,y){return x-y;}).forEach(function(n){
       var d=rg[n],meta=REGMAP[n]||{g:""},les=d.lesoes||{};
       var tipos=LESION_TYPES.filter(function(t){return !!les[t];});
-      var fts=(d.fotos||[]).map(function(f,k){return nomeFoto(i.idAnimal,n,d,k);}).join("; ");
-      if(!tipos.length){rows.push([i.idAnimal||"",i.data||"",i.municipio||"",String(n),meta.g,"—","","","","",d.obs||"",fts]);return;}
+      var fts=(d.fotos||[]).map(function(f,k){return nomeFoto(idOu(a),n,d,k);}).join("; ");
+      if(!tipos.length){rows.push([idOu(a),i.data||"",i.municipio||"",String(n),meta.g,"—","","","","",d.obs||"",fts]);return;}
       tipos.forEach(function(t){var L=les[t];
-        rows.push([i.idAnimal||"",i.data||"",i.municipio||"",String(n),meta.g,t,LESION_SIGLA[t]||"",L.int||"",L.dist||"",(L.pct||L.pct===0)?String(L.pct):"",d.obs||"",fts]);});});});
+        rows.push([idOu(a),i.data||"",i.municipio||"",String(n),meta.g,t,LESION_SIGLA[t]||"",L.int||"",L.dist||"",(L.pct||L.pct===0)?String(L.pct):"",d.obs||"",fts]);});});});
   if(rows.length===1)rows.push(["— nenhuma lesão registrada —"]);
   return rows;}
 function matLegadoUsadas(){
@@ -1698,7 +1887,7 @@ function materialRows(){
            .concat(leg.map(function(k){return MAT_LEGADO[k];})).concat(["Outros"]);
   var rows=[head];
   ANIMALS.forEach(function(a){var i=a.ident||{},mt=a.material||{};
-    rows.push([i.idAnimal||"",i.data||""]
+    rows.push([idOu(a),i.data||""]
       .concat(MATERIALS.map(function(m){return mt[m[0]]?"Sim":"Não";}))
       .concat(leg.map(function(k){return mt[k]?"Sim":"Não";}))
       .concat([mt.outros||""]));});
@@ -1744,7 +1933,7 @@ function examesRows(){
   var cols=examColunas();
   var rows=[["ID Animal","Nome","Data"].concat(cols.map(function(c){return c.titulo;}))];
   ANIMALS.forEach(function(a){var i=a.ident||{},ex=a.exames||{valores:{}};
-    var lin=[i.idAnimal||"",i.nome||"",i.data||""];
+    var lin=[idOu(a),i.nome||"",i.data||""];
     cols.forEach(function(c){var v=(ex.valores||{})[c.key];
       lin.push((typeof v==="number"&&isFinite(v))?v:"");});   /* numero puro ou vazio */
     rows.push(lin);});
@@ -1755,13 +1944,14 @@ function examesOutrosRows(){
   ANIMALS.forEach(function(a){var i=a.ident||{},ex=a.exames||{};
     (ex.outros||[]).forEach(function(o){
       var v=(typeof o.valor==="number"&&isFinite(o.valor))?o.valor:(exParseNum(o.valor));
-      rows.push([i.idAnimal||"",i.data||"",o.nome||"",(v===null||v===undefined||v==="")?"":v,o.unidade||""]);});});
+      rows.push([idOu(a),i.data||"",o.nome||"",(v===null||v===undefined||v==="")?"":v,o.unidade||""]);});});
   if(rows.length===1)rows.push(["— nenhum analito adicional —","","","",""]);
   return rows;}
 
 function exportExcel(){
+  salvaTudo();
   if(!ANIMALS.length&&!confirm("Nenhum animal foi salvo na planilha ainda. Exportar mesmo assim (planilha vazia)?"))return;
-  var sheets=[{name:"Animais",rows:animalRows(),widths:[16,18,12,9,30,20,20,22,12,12,10,14,10,30,15,14,14,14,26,8,8,8,8,20,8,10,8,30,20,20,34,10,10,10,22,18]},
+  var sheets=[{name:"Animais",rows:animalRows(),widths:[16,18,12,9,30,20,20,22,12,12,10,14,10,30,15,14,14,14,26,8,8,8,8,20,8,10,8,30,20,20,34,10,10,10,22,18,12,12]},
               {name:"Lesões",rows:lesionRows(),widths:[16,12,20,9,28,20,7,13,20,11,34,34]},
               {name:"Material",rows:materialRows(),widths:[16,12].concat(MATERIALS.map(function(){return 24;})).concat(matLegadoUsadas().map(function(){return 26;})).concat([26])},
               {name:"Locais",rows:locaisRows(),widths:[30,14,40,16,16]},
@@ -1819,7 +2009,8 @@ function makeLabelsPdf(id,dataStr){
   out+="trailer\n<</Size 7/Root 1 0 R>>\nstartxref\n"+xref+"\n%%EOF";
   return new TextEncoder().encode(out);}
 document.getElementById("btn-pdf").addEventListener("click",function(){
-  var d=collect(),id=nextId(),dt=(d.ident||{}).data||"";
+  salvaTudo(); var k=idxUid(CUR.uid); if(k>=0&&ANIMALS[k].ident.idAnimal&&!ANIMALS[k].idTravado){ANIMALS[k].idTravado=true;toca(ANIMALS[k]);saveDb();}
+  var d=collect(),id=idAtual(),dt=(d.ident||{}).data||"";
   if(dt&&dt.indexOf("-")===4){var p=dt.split("-");dt=p[2]+"/"+p[1]+"/"+p[0];}
   var bytes=makeLabelsPdf(id,dt);
   var blob=new Blob([bytes],{type:"application/pdf"}),url=URL.createObjectURL(blob);
@@ -1828,12 +2019,169 @@ document.getElementById("btn-pdf").addEventListener("click",function(){
   setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
   toast("PDF com 15 etiquetas de "+id);});
 
+/* ================= Google Drive (conector Apps Script) ================= */
+var K_SYNC="derma_sync_v1";
+var RX_CONECTOR=/https:\/\/script\.google\.com\/(?:[\w.\-]+\/)*macros\/(?:[\w.\-]+\/)*s\/[\w\-]+\/exec/;
+function salvaSync(){try{localStorage.setItem(K_SYNC,JSON.stringify(SYNC));}catch(e){}}
+function driveOk(){return !!(SYNC.url&&SYNC.planilhaId);}
+function pendentes(){return ANIMALS.filter(function(a){return SYNC.enviados[a.uid]!==a.rev;});}
+function arquivosDrive(){
+  var o=[];
+  ANIMALS.forEach(function(a){var id=idOu(a);
+    Object.keys(a.regioes||{}).forEach(function(n){((a.regioes[n]||{}).fotos||[]).forEach(function(f,i){
+      o.push({id:f.id,nome:nomeFoto(id,n,a.regioes[n],i),idAnimal:id,tipo:"Foto"});});});
+    var x=(a.exames||{}).arquivo; if(x)o.push({id:x.id,nome:asciiOnly(id)+"_exame."+(x.ext||"bin"),idAnimal:id,tipo:"Exame"});});
+  return o;}
+function arqPendentes(){return arquivosDrive().filter(function(f){return SYNC.arquivos[f.id]!==f.nome;});}
+/* mesmas linhas do Excel, para um animal so */
+function abasDo(a){
+  var todos=ANIMALS, r={}; ANIMALS=[a];
+  try{[["Animais",animalRows],["Lesões",lesionRows],["Material",materialRows],["Exames",examesRows],["Exames — Outros",examesOutrosRows]].forEach(function(p){
+    var l=p[1](), cab=l[0].slice(), sit=cab.indexOf("Situação")<0, s=a.situacao==="incompleto"?"Incompleto":"Completo";
+    r[p[0]]={cab:cab.concat(sit?["Situação"]:[],["Aparelho","_uid"]),
+      linhas:l.slice(1).filter(function(x){return String(x[0]).indexOf("— nenhum")!==0;}).map(function(x){return x.concat(sit?[s]:[],[SYNC.aparelho,a.uid]);})};});}
+  finally{ANIMALS=todos;}
+  return r;}
+function api(p,extra){
+  var ab=new AbortController(), t=setTimeout(function(){ab.abort();},90000);
+  return fetch(SYNC.url,Object.assign({method:"POST",body:JSON.stringify(p),headers:{"Content-Type":"text/plain;charset=utf-8"},
+    credentials:"omit",redirect:"follow",signal:ab.signal},extra||{})).then(function(r){return r.text();}).then(function(tx){
+    var j; try{j=JSON.parse(tx);}catch(e){throw new Error("O conector não respondeu como esperado. Na implantação, “Quem pode acessar” precisa ser “Qualquer pessoa”.");}
+    if(!j.ok)throw new Error(j.erro==="SEM_PASTA"?"Escolha a pasta do Drive de novo.":j.erro||"erro no conector"); return j;
+  },function(e){throw new Error(navigator.onLine===false?"sem internet":e.name==="AbortError"?"o Drive demorou demais para responder":"não consegui falar com o conector (internet fraca ou acesso do conector restrito)");
+  }).finally(function(){clearTimeout(t);});}
+function recebe(r,revs){
+  if(r.planilhaId){
+    if(SYNC.planilhaId&&SYNC.planilhaId!==r.planilhaId){SYNC.enviados={};SYNC.arquivos={};syncDeNovo=true;} /* planilha nova: reenvia tudo */
+    SYNC.planilhaId=r.planilhaId;SYNC.planilhaUrl=r.planilhaUrl;SYNC.pasta=r.pasta;SYNC.pastaUrl=r.pastaUrl;}
+  (r.feitos||[]).forEach(function(u){if(revs&&revs[u])SYNC.enviados[u]=revs[u];});
+  if(r.ids){SYNC.remotos={};r.ids.forEach(function(x){SYNC.remotos[x[0]]=[x[1],x[2]];});renumera();}
+  salvaSync();}
+function idRepetido(a){var id=(a.ident||{}).idAnimal; if(!id)return null;
+  return Object.keys(SYNC.remotos).filter(function(u){return idxUid(u)<0&&u!==a.uid&&SYNC.remotos[u][0]===id;})[0]||null;}
+/* so muda o ID de ficha incompleta e sem etiqueta impressa */
+function renumera(){
+  var mudou=false;
+  ANIMALS.forEach(function(a){
+    if(a.situacao!=="incompleto"||a.idTravado)return; var o=idRepetido(a); if(!o)return;
+    if(SYNC.remotos[o][1]==="Incompleto"&&a.uid<o)return;
+    a.ident.idAnimal=proximoId(a.ident.idAnimal.replace(/-\d+$/,""),a.uid); toca(a); mudou=true;});
+  if(mudou){saveDb();updateId();syncDeNovo=true;toast("ID ajustado: o número já era usado em outro aparelho");}}
+function loteDe(l){var revs={};return {revs:revs,corpo:{acao:"animais",itens:l.map(function(a){revs[a.uid]=a.rev;return {uid:a.uid,abas:abasDo(a)};})}};}
+var syncOn=false, syncDeNovo=false, syncTimer=null;
+function agendaSync(ms){renderBarra(); if(!driveOk())return; clearTimeout(syncTimer); syncTimer=setTimeout(sincroniza,ms||12000);}
+function b64(blob){return blobToDataUrl(blob).then(function(u){return u.slice(u.indexOf(",")+1);});}
+async function sincroniza(){
+  if(!driveOk())return; if(syncOn){syncDeNovo=true;return;}
+  if(navigator.onLine===false){renderBarra();return;}
+  syncOn=true; SYNC.erro=""; renderBarra();
+  try{
+    if(SYNC.excluir.length){var ex=SYNC.excluir.slice();await api({acao:"excluir",uids:ex});
+      SYNC.excluir=SYNC.excluir.filter(function(u){return ex.indexOf(u)<0;});salvaSync();}
+    var fila=pendentes();
+    if(!fila.length)recebe(await api({acao:"estado"}));   /* confere se a planilha ainda existe */
+    while(fila.length){var l=loteDe(fila.splice(0,8)); recebe(await api(l.corpo),l.revs); renderBarra();}
+    var arqs=arqPendentes();
+    for(var i=0;i<arqs.length;i++){var f=arqs[i];
+      if(SYNC.arquivos[f.id]){var rr=await api({acao:"renomear",id:f.id,nome:f.nome,idAnimal:f.idAnimal});
+        if(!rr.ausente){SYNC.arquivos[f.id]=f.nome;salvaSync();continue;}}
+      var bl=await idbGet(f.id);
+      if(bl)await api({acao:"arquivo",id:f.id,nome:f.nome,idAnimal:f.idAnimal,tipo:f.tipo,mime:bl.type||"application/octet-stream",dados:await b64(bl)});
+      SYNC.arquivos[f.id]=f.nome; salvaSync(); renderBarra();}
+    SYNC.ultimo=new Date().toISOString();
+  }catch(e){SYNC.erro=e.message||String(e);}
+  syncOn=false; salvaSync(); renderBarra(); if(curTab==="reg")renderRegistro();
+  if(SYNC.erro)agendaSync(120000); else if(syncDeNovo){syncDeNovo=false;agendaSync(3000);}
+}
+/* ao fechar/minimizar: envio curto que o navegador conclui mesmo com o app fechado */
+function syncSaida(){
+  if(!driveOk()||navigator.onLine===false)return;
+  var p=pendentes(); if(!p.length)return;
+  p.sort(function(a,b){return (a.uid===CUR.uid?0:1)-(b.uid===CUR.uid?0:1);});
+  var l=loteDe(p.slice(0,8)), n=8, enc=new TextEncoder();
+  while(n>1&&enc.encode(JSON.stringify(l.corpo)).length>60000){n=Math.floor(n/2);l=loteDe(p.slice(0,n));}
+  if(enc.encode(JSON.stringify(l.corpo)).length>60000){sincroniza();return;}
+  api(l.corpo,{keepalive:true}).then(function(r){recebe(r,l.revs);renderBarra();},function(){});}
+window.addEventListener("online",function(){agendaSync(1000);});
+window.addEventListener("offline",function(){renderBarra();});
+
+function hhmm(d){d=new Date(d);var h=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+h;}
+function renderBarra(){
+  var l=document.getElementById("sb-local"),d=document.getElementById("sb-drive"),b=document.getElementById("savebar"); if(!l)return;
+  l.textContent=falhaLocal?"⚠ SEM ESPAÇO: não está salvando. Exporte agora":ultimoLocal?"✓ Salvo no aparelho "+hhmm(ultimoLocal):"✓ Salvamento automático";
+  var n=pendentes().length, f=arqPendentes().length, falta=[n?n+" ficha(s)":"",f?f+" arquivo(s)":""].filter(Boolean).join(" e ");
+  d.textContent=!driveOk()?"☁ Configurar Drive":syncOn?"☁ Enviando…":navigator.onLine===false&&falta?"☁ Sem internet · "+falta:
+    SYNC.erro?"⚠ Drive: ver erro":falta?"☁ A enviar: "+falta:"☁ Tudo no Drive"+(SYNC.ultimo?" "+hhmm(SYNC.ultimo):"");
+  b.classList.toggle("ruim",falhaLocal);
+  if(document.getElementById("drive-sheet").classList.contains("show")&&driveOk()&&!trocando)pintaDrive();}
+
+/* ---- tela de configuracao ---- */
+var dSheet=document.getElementById("drive-sheet"), dBack=document.getElementById("drive-backdrop"), trocando=false;
+function mostra(id,v){document.getElementById(id).style.display=v?"block":"none";}
+function driveMsg(t,err){var e=document.getElementById("d-msg");e.textContent=t||"";e.className="gpsinfo"+(err?" err":"");}
+function pintaDrive(){
+  var ok=driveOk()&&!trocando;
+  mostra("d-conectar",!SYNC.url); mostra("d-pasta",!!SYNC.url&&!ok); mostra("d-pronto",ok);
+  document.getElementById("d-fechar").textContent=ok?"Fechar":"Agora não";
+  if(!ok)return;
+  document.getElementById("d-lnk-pasta").textContent=SYNC.pasta||"abrir pasta"; document.getElementById("d-lnk-pasta").href=SYNC.pastaUrl||"#";
+  document.getElementById("d-lnk-plan").href=SYNC.planilhaUrl||"#";
+  var n=pendentes().length,f=arqPendentes().length;
+  document.getElementById("d-estado").textContent=(syncOn?"Enviando… ":"")+(n||f?"A enviar: "+n+" ficha(s) e "+f+" arquivo(s).":"Tudo enviado.")+
+    (SYNC.ultimo?" Último envio: "+hhmm(SYNC.ultimo)+".":"")+(SYNC.erro?" Erro: "+SYNC.erro:"");
+  var ap=document.getElementById("d-aparelho"); if(document.activeElement!==ap)ap.value=SYNC.aparelho;}
+function abreDrive(){trocando=false;driveMsg("");pintaDrive();dBack.classList.add("show");dSheet.classList.add("show");dSheet.scrollTop=0;}
+function fechaDrive(){SYNC.visto=true;salvaSync();trocando=false;dBack.classList.remove("show");dSheet.classList.remove("show");renderBarra();}
+function ocupado(v){dSheet.querySelectorAll("button").forEach(function(b){b.disabled=v;});}
+function conecta(txt){
+  var t=String(txt||""); try{t=decodeURIComponent(t);}catch(e){}
+  var m=t.match(RX_CONECTOR);
+  if(!m){driveMsg("Cole o link do conector. Ele começa com https://script.google.com e termina em /exec.",true);return Promise.resolve();}
+  var antes=SYNC.url; SYNC.url=m[0]; driveMsg("Conectando…"); ocupado(true);
+  return api({acao:"estado"}).then(function(r){
+    if(r.configurado){recebe(r);driveMsg("Conectado à planilha da equipe.");agendaSync(300);}
+    else{SYNC.planilhaId="";SYNC.enviados={};SYNC.arquivos={};driveMsg("Conectado. Agora escolha a pasta.");}
+  }).catch(function(e){SYNC.url=antes;driveMsg("Não conectou: "+e.message,true);}).finally(function(){ocupado(false);salvaSync();pintaDrive();renderBarra();});}
+function definePasta(link){
+  driveMsg("Preparando a planilha no Drive…"); ocupado(true);
+  return api({acao:"config",pasta:link}).then(function(r){trocando=false;recebe(r);driveMsg("Pronto! Os registros serão enviados sozinhos.");agendaSync(300);})
+    .catch(function(e){driveMsg(e.message,true);}).finally(function(){ocupado(false);pintaDrive();renderBarra();});}
+function copia(t,msg){
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast(msg);},function(){prompt("Copie o texto:",t);});}
+function clica(id,fn){document.getElementById(id).addEventListener("click",fn);}
+clica("sb-drive",abreDrive); clica("d-fechar",fechaDrive); dBack.addEventListener("click",fechaDrive);
+clica("d-ok-url",function(){conecta(document.getElementById("d-url").value);});
+clica("d-ok-pasta",function(){var v=document.getElementById("d-link-pasta").value.trim();
+  if(!/folders\/[\w-]{15,}/.test(v)){driveMsg("Cole o link da pasta (drive.google.com/drive/folders/…) ou crie uma pasta nova.",true);return;} definePasta(v);});
+clica("d-nova-pasta",function(){definePasta("");});
+clica("d-copiar",function(){fetch("drive-script.txt").then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){copia(t,"Código copiado");},function(){driveMsg("Não consegui carregar o código. Verifique a internet.",true);});});
+clica("d-sync",function(){sincroniza();pintaDrive();});
+clica("d-trocar",function(){trocando=true;driveMsg("A troca de pasta vale para toda a equipe; a planilha atual é movida para a nova pasta.");pintaDrive();});
+clica("d-convite",function(){copia(location.origin+location.pathname+"#drive="+encodeURIComponent(SYNC.url),"Link copiado: envie só para a equipe");});
+clica("d-sair",function(){if(!confirm("Parar de enviar os registros deste aparelho para o Drive?"))return;
+  SYNC=syncVazio(SYNC.aparelho);SYNC.visto=true;salvaSync();driveMsg("");pintaDrive();renderBarra();});
+document.getElementById("d-aparelho").addEventListener("change",function(){SYNC.aparelho=this.value.trim()||SYNC.aparelho;SYNC.enviados={};salvaSync();agendaSync(1000);});
+function syncVazio(ap){return {url:"",planilhaId:"",aparelho:ap||("Aparelho "+Math.random().toString(36).slice(2,5).toUpperCase()),enviados:{},arquivos:{},remotos:{},excluir:[],ultimo:"",erro:"",visto:false};}
+function loadSync(){var s=null;try{s=JSON.parse(localStorage.getItem(K_SYNC));}catch(e){} SYNC=Object.assign(syncVazio(),s||{});salvaSync();}
+function convite(){
+  var h=location.hash; if(h.indexOf("#drive=")!==0)return false;
+  history.replaceState(null,"",location.pathname+location.search);
+  if(!confirm("Este link liga o app a uma planilha no Google Drive.\n\nOs animais e fotos deste aparelho serão enviados para a conta de quem criou o link. Só aceite se foi alguém da sua equipe que enviou.\n\nConectar?"))return false;
+  abreDrive(); conecta(h.slice(7)); return true;}
+window.addEventListener("hashchange",convite);
+
 /* ================= init ================= */
-loadDb(); renderUsers(); buildMunList(); buildLocalList(); renderLocais(); buildMaterial(); buildChips(); buildExamGrids(); buildHotspots(); fitZoom(); setDermaImage(); showTab(1); renderDb();
+loadSync(); loadDb(); renderUsers(); buildMunList(); buildLocalList(); renderLocais(); buildMaterial(); buildChips(); buildExamGrids(); buildHotspots(); fitZoom(); setDermaImage(); showTab(1); renderDb();
 (function init(){var raw=null;try{raw=localStorage.getItem(K_CUR);}catch(e){}
-  if(raw){try{applyData(JSON.parse(raw));}catch(e){refreshMarkers();refreshSummary();updateId();}}
+  if(raw){try{var cur=JSON.parse(raw),k=cur&&cur._uid?idxUid(cur._uid):-1;
+      if(k>=0){CUR={uid:cur._uid,orig:cur._orig||null};applyData(clone(ANIMALS[k]));showEditBanner();}
+      else applyData(cur&&cur._uid?null:cur);}catch(e){refreshMarkers();refreshSummary();updateId();}}
   else{refreshMarkers();refreshSummary();updateId();}
-  var u=getPath(collect(),"extra.usuario"); if(u)renderUsers(u);})();
+  var u=getPath(collect(),"extra.usuario"); if(u)renderUsers(u);
+  persist(); updateId(); renderDb(); renderBarra(); agendaSync(1500);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}  /* pede para o navegador nao descartar os dados */
+  if(!convite()&&!SYNC.url&&!SYNC.visto)setTimeout(abreDrive,500);})();
 
 /* ===== service worker: mantem o app funcionando offline ===== */
 if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
