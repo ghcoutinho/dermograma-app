@@ -21,18 +21,26 @@ export async function criar(el,op){
   const ct=new OrbitControls(cam,cv); ct.enablePan=false; ct.enableDamping=true; ct.dampingFactor=.12; ct.minDistance=.35; ct.maxDistance=5; ct.rotateSpeed=.9; ct.minPolarAngle=.02; ct.maxPolarAngle=Math.PI-.02;
   /* marcadores: numero em textura, tamanho constante na tela */
   const tex={};
+  function ponto(on){const k=on?"px":"p";if(tex[k])return tex[k];const c=document.createElement("canvas");c.width=c.height=48;const x=c.getContext("2d");
+    x.beginPath();x.arc(24,24,18,0,7);x.fillStyle=on?"#E0362E":"rgba(255,255,255,.9)";x.fill();x.lineWidth=6;x.strokeStyle=on?"#fff":"#3A7373";x.stroke();
+    const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return tex[k]=t;}
   function textura(n,on){const k=n+(on?"x":"");if(tex[k])return tex[k];const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d");
     x.beginPath();x.arc(48,48,41,0,7);x.fillStyle=on?"rgba(224,54,46,.92)":"rgba(255,255,255,.86)";x.fill();x.lineWidth=7;x.strokeStyle=on?"#8c1d18":"#3A7373";x.stroke();
     x.fillStyle=on?"#fff":"#0b3b37";x.font="800 44px system-ui,Arial,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(n,48,51);
     const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return tex[k]=t;}
-  const mk=Object.keys(ANC).map(k=>{const a=ANC[k],n=+k,s=new Sprite(new SpriteMaterial({map:textura(n,false),transparent:true,depthWrite:false,toneMapped:false}));
+  const mk=Object.keys(ANC).map(k=>{const a=ANC[k],n=+k,s=new Sprite(new SpriteMaterial({map:ponto(false),transparent:true,depthWrite:false,toneMapped:false}));
     sc.add(s);return {n,s,p:V(a[0],a[1],a[2]),d:V(a[3],a[4],a[5]),px:0,py:0};});
   const ray=new Raycaster(),v=V(0,0,0),q=V(0,0,0); let W=1,H=1,pede=false,anim=null,vista="corpoD",vivo=true;
   function tam(){W=el.clientWidth||1;H=el.clientHeight||1;r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();}
+  /* so pontos; o numero aparece sob o mouse ou na regiao tocada */
+  let foco=null,escolhido=null;
+  function veste(m){if(!m)return;const g=m===foco||m===escolhido;m.s.material.map=g?textura(m.n,m.on):ponto(m.on);m.s.material.depthTest=!g;m.s.material.needsUpdate=true;m.s.renderOrder=g?2:m.on?1:0;}
+  function focar(m){if(m===foco)return;const a=foco;foco=m;veste(a);veste(m);cv.style.cursor=m?"pointer":"grab";pinta();}
+  function escolher(m){if(m===escolhido)return;const a=escolhido;escolhido=m;veste(a);veste(m);pinta();}
   function marcas(){
     const f=2*Math.tan(cam.fov*Math.PI/360);
     mk.forEach(m=>{v.copy(cam.position).sub(m.p);const dist=v.length();v.normalize();
-      const px=Math.max(26,Math.min(36,H/f/dist*.055)), w=px*f*dist/H;
+      const px=m===foco||m===escolhido?36:m.on?18:13, w=px*f*dist/H;
       m.vis=v.dot(m.d)>((m.n>10&&m.n<15)||m.n>38?.3:.12)&&dist>cam.near+.06; m.s.visible=m.vis; if(!m.vis)return;
       m.s.position.copy(m.p).addScaledVector(v,Math.min(.05,dist*.15)); m.s.scale.setScalar(w*Math.min(1,1-Math.min(.05,dist*.15)/dist)); m.r=px/2;
       q.copy(m.p).project(cam);m.px=(q.x+1)/2*W;m.py=(1-q.y)/2*H;});}
@@ -56,16 +64,18 @@ export async function criar(el,op){
   const solta=()=>{dedos=Math.max(0,dedos-1);};
   cv.addEventListener("pointercancel",()=>{ini=null;solta();});
   cv.addEventListener("pointerup",e=>{const i=ini;ini=null;solta(); if(!i||Math.hypot(e.clientX-i.x,e.clientY-i.y)>8||Date.now()-i.t>700)return;
-    const b=cv.getBoundingClientRect(),o=achar(e.clientX-b.left,e.clientY-b.top); alvo=o?o.m.n:null;});
+    const b=cv.getBoundingClientRect(),o=achar(e.clientX-b.left,e.clientY-b.top); alvo=o?o.m.n:null;escolher(o?o.m:null);});
   /* abre no click, nao no pointerup: no toque, o click seguinte cairia no fundo da janela e a fecharia */
   cv.addEventListener("click",()=>{const n=alvo;alvo=null;if(n)op.tocar(n);});
-  cv.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!e.buttons){const b=cv.getBoundingClientRect();cv.style.cursor=achar(e.clientX-b.left,e.clientY-b.top)?"pointer":"grab";}});
+  cv.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!e.buttons){const b=cv.getBoundingClientRect(),o=achar(e.clientX-b.left,e.clientY-b.top);focar(o?o.m:null);}});
+  cv.addEventListener("pointerleave",()=>focar(null));
   ct.addEventListener("change",pinta); document.addEventListener("visibilitychange",pinta); cv.addEventListener("webglcontextrestored",pinta);
   new ResizeObserver(()=>{if(el.clientWidth){tam();pinta();}}).observe(el);
   tam(); ver("corpoD",true);
   return {ver,pinta,
     zoom(k){corta(.03);const d=cam.position.clone().sub(ct.target);anim=null;cam.position.copy(ct.target).addScaledVector(d,Math.max(ct.minDistance,Math.min(ct.maxDistance,d.length()*k))/d.length());pinta();},
-    marcar(ns){mk.forEach(m=>{m.s.material.map=textura(m.n,ns.indexOf(m.n)>=0);m.s.material.needsUpdate=true;});pinta();},
+    marcar(ns){mk.forEach(m=>{m.on=ns.indexOf(m.n)>=0;veste(m);});pinta();},
     visiveis(){marcas();return mk.filter(m=>m.vis&&livre(m)).map(m=>[m.n,Math.round(m.px),Math.round(m.py)]);},
+    numeros:()=>mk.filter(m=>m===foco||m===escolhido).map(m=>m.n),limpa:()=>escolher(null),
     parado:()=>!anim&&!pede};
 }

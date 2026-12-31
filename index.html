@@ -462,7 +462,7 @@ body.esp-RC{--esp:#3E8E5A; --esp-soft:rgba(62,142,90,.12);}
               <button type="button" data-v="corpoD" class="on">Lateral D</button><button type="button" data-v="corpoE">Lateral E</button><button type="button" data-v="dorso">Dorso</button><button type="button" data-v="ventre">Ventre</button><button type="button" data-v="cabD">Cabeça D</button><button type="button" data-v="cabE">Cabeça E</button><button type="button" data-v="torDor">Torácicas · dorsal</button><button type="button" data-v="torPal">Torácicas · palmar</button><button type="button" data-v="pelDor">Pélvicas · dorsal</button><button type="button" data-v="pelPla">Pélvicas · plantar</button>
             </div>
             <div id="palco3d"><p id="msg3d" role="status"></p></div>
-            <p class="hint" style="margin:6px 0 0">Arraste para girar e use dois dedos (ou a roda do mouse) para aproximar.</p>
+            <p class="hint" style="margin:6px 0 0">Cada ponto é uma região: passe o mouse ou toque para ver o número. Arraste para girar; use dois dedos (ou a roda do mouse) para aproximar.</p>
           </div>
           <div class="derma-legend">
             <span><span class="dot" style="background:rgba(58,115,115,.55)"></span>Sem registro</span>
@@ -726,8 +726,8 @@ var REGIONS=[
  {n:34,x:652,y:231,g:"Ventre — cervical"},
  {n:35,x:652,y:290,g:"Ventre — tórax"},
  {n:36,x:652,y:346,g:"Ventre — abdome"},
- {n:37,x:628,y:418,g:"Ventre — inguinal E"},
- {n:38,x:676,y:418,g:"Ventre — inguinal D"},
+ {n:37,x:628,y:418,g:"Ventre — inguinal D"},
+ {n:38,x:676,y:418,g:"Ventre — inguinal E"},
  {n:39,x:362,y:622,g:"Pata pélvica esq. — dorsal (MPE)"},
  {n:40,x:482,y:622,g:"Pata pélvica dir. — dorsal (MPD)"},
  {n:41,x:602,y:622,g:"Pata pélvica dir. — plantar (MPD)"},
@@ -1112,7 +1112,7 @@ function especie3D(cod){ /* o modelo e do lobo-guara: as outras especies ficam n
   document.getElementById("modo3d").style.display=cod==="LG"?"":"none"; setModo3D(cod==="LG"&&modoSalvo());}
 document.getElementById("modo3d").addEventListener("click",function(e){var m=e.target.dataset.m;if(m)setModo3D(m==="3d",true);});
 document.getElementById("vistas3d").addEventListener("click",function(e){var b=e.target;if(!b.dataset.v||!L3D)return;
-  this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);}); L3D.ver(b.dataset.v);});
+  this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);}); L3D.limpa(); L3D.ver(b.dataset.v);});
 function applyZoom(){document.getElementById("derma-svg").style.width=(zoom*100)+"%";document.getElementById("zoom-lbl").textContent="Zoom "+Math.round(zoom*100)+"%";}
 function fitZoom(){zoom=(window.innerWidth>=700)?1:1.8;applyZoom();}
 try{matchMedia("(min-width:700px)").addEventListener("change",fitZoom);}catch(e){}
@@ -1259,6 +1259,9 @@ function loadDb(){var raw=null;
   try{raw=localStorage.getItem(K_DB);ANIMALS=JSON.parse(raw)||[];}
   catch(e){ANIMALS=[]; try{if(raw)localStorage.setItem(K_DB+"_recuperar",raw);}catch(x){}}
   ANIMALS.forEach(function(a){if(!a.uid)a.uid=novoUid(); if(!a.situacao)a.situacao="completo"; if(!a.rev)a.rev=novoUid();});
+  /* v31: nomes das regioes 37/38 estavam com o lado trocado; reenvia ao Drive, uma vez, quem as usa */
+  try{if(!localStorage.getItem("derma_fix_3738")){ANIMALS.forEach(function(a){var r=a.regioes||{};if(r[37]||r[38])a.rev=novoUid();});
+    localStorage.setItem(K_DB,JSON.stringify(ANIMALS));localStorage.setItem("derma_fix_3738","1");}}catch(e){}
   try{var u=JSON.parse(localStorage.getItem(K_USERS)); if(u&&u.length)USERS=u;}catch(e){}
   try{LOCAIS=JSON.parse(localStorage.getItem(K_LOCAIS))||[];}catch(e){LOCAIS=[];}
   ANIMALS.forEach(function(a){if(a.situacao==="incompleto")return; var l=((a.ident||{}).local||"").trim();

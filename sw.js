@@ -1,13 +1,13 @@
 /* Dermograma — Canídeos Silvestres · service worker
    Cache-first: depois da primeira visita o app abre sem internet. */
-const CACHE = "derma-v30";
+const CACHE = "derma-v31";
 const ASSETS = ["./","./index.html","./manifest.webmanifest",
                 "./icon-192.png","./icon-512.png","./icon-maskable.png","./pdf.min.js","./pdf.worker.min.js",
                 "./municipios.json","./drive-script.txt"];
 
 /* arquivos grandes do 3D: cache proprio, que nao e baixado de novo a cada versao.
    Trocar o numero quando lobo3d.js ou lobo_guara.glb mudar. */
-const CACHE_3D = "derma-3d-1";
+const CACHE_3D = "derma-3d-2";
 const ASSETS_3D = ["./lobo3d.js","./lobo_guara.glb"];
 
 self.addEventListener("install", e => {
