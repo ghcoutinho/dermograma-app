@@ -11,6 +11,7 @@ se a equipe ligar o Google Drive, uma cópia é enviada para a planilha dela qua
 - Ficha completa em 4 etapas: identificação, dados clínicos, material biológico e informações adicionais.
 - **Dermograma interativo** com as 42 regiões numeradas do lobo-guará; cada região registra
   várias lesões, cada uma com intensidade, distribuição e % de acometimento.
+- **Dermograma 3D** do lobo-guará: gire o modelo e toque nos mesmos 42 números; funciona sem internet.
 - **Fotos por região**, tiradas na hora ou escolhidas da galeria (redimensionadas automaticamente).
 - **Salvamento automático**: a ficha aberta já aparece no Registro como "Incompleto".
 - **Google Drive** (opcional): planilha única da equipe, fotos e exames enviados sozinhos. O conector está em
